@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Make Bloom the desktop shell, or hand the desktop back to Plasma.
+
+    session.py enable    Bloom starts with the session; plasmashell and Plasma's polkit agent don't
+    session.py disable   undo everything above and start Plasma's shell again
+    session.py status    print "bloom" or "plasma"
+
+Everything `enable` changes is reversible and recorded in ~/.local/state/bloom/session.json:
+  * systemd user units: bloom.service (enabled), plasma-plasmashell + plasma-polkit-agent (masked)
+  * global shortcuts that plasmashell/kmix/mediacontrol own (Meta+1…9, Meta+V, volume and media
+    keys) are moved to Bloom's actions; their previous keys are saved and restored on `disable`
+  * kwinrc: a tap on Meta opens Bloom's launcher
+  * ksplashrc: no Plasma splash screen
+
+If Bloom keeps crashing (5 times in a minute), systemd runs `session.py disable` so you are never
+left without a desktop.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+import dbus
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser("~")
+UNIT_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "systemd/user")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "bloom/session.json")
+MASK = ["plasma-plasmashell.service", "plasma-polkit-agent.service"]
+
+# (component, action) whose keys move to Bloom's action (in the "kwin" component, registered by
+# kwin-bridge.js), or None to just free the keys.
+MOVES = [(("plasmashell", f"activate task manager entry {i}"), f"Bloom: Dock app {i}") for i in range(1, 10)] + [
+    (("plasmashell", "activate application launcher"), None),  # Meta tap + Alt+F1 → Bloom
+    (("plasmashell", "show-on-mouse-pos"), "Bloom: Clipboard"),
+    (("kmix", "increase_volume"), "Bloom: Volume up"),
+    (("kmix", "decrease_volume"), "Bloom: Volume down"),
+    (("kmix", "increase_volume_small"), "Bloom: Volume up (small)"),
+    (("kmix", "decrease_volume_small"), "Bloom: Volume down (small)"),
+    (("kmix", "mute"), "Bloom: Mute"),
+    (("kmix", "mic_mute"), "Bloom: Mic mute"),
+    (("mediacontrol", "playpausemedia"), "Bloom: Play/pause"),
+    (("mediacontrol", "pausemedia"), "Bloom: Pause"),
+    (("mediacontrol", "nextmedia"), "Bloom: Next track"),
+    (("mediacontrol", "previousmedia"), "Bloom: Previous track"),
+    (("mediacontrol", "stopmedia"), "Bloom: Stop media"),
+]
+# Bloom shortcuts that clashed with the keys freed above and need to be set again afterwards.
+BLOOM_KEYS = {"Bloom: Launcher (Alt+F1)": [0x08000000 | 0x01000030]}  # Alt+F1
+
+META_TAP = "dev.bloom.Bridge,/Bridge,dev.bloom.Bridge,ToggleLauncher"
+
+SERVICE = f"""[Unit]
+Description=Bloom desktop shell
+Documentation=file://{os.path.dirname(HERE)}/README.md
+After=plasma-kwin_wayland.service plasma-ksmserver.service
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+OnFailure=bloom-fallback.service
+
+[Service]
+ExecStart={HERE}/start.sh --foreground
+Restart=on-failure
+RestartSec=1s
+Slice=session.slice
+
+[Install]
+WantedBy=plasma-core.target
+"""
+
+FALLBACK = f"""[Unit]
+Description=Bloom kept crashing: hand the desktop back to Plasma
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {HERE}/session.py disable --crashed
+"""
+
+
+def run(*cmd, check=False):
+    return subprocess.run(cmd, check=check, capture_output=True, text=True)
+
+
+def systemctl(*args):
+    return run("systemctl", "--user", *args)
+
+
+def load_state():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE + ".tmp", "w") as f:
+        json.dump(state, f, indent=2)
+    os.replace(STATE + ".tmp", STATE)
+
+
+def kconfig_read(file, group, key):
+    """The value set in the user's own file only (not the system or look-and-feel defaults that
+    kreadconfig6 merges in), or None, so restoring it can simply delete our key."""
+    path = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), file)
+    current = None
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    current = line[1:-1]
+                elif current == group and "=" in line and line.split("=", 1)[0].strip() == key:
+                    return line.split("=", 1)[1]
+    except OSError:
+        pass
+    return None
+
+
+def kconfig_write(file, group, key, value):
+    """Write a value, or delete the key when value is None."""
+    if value is None:
+        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, "--delete")
+    else:
+        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
+
+
+class Accel:
+    """The global shortcut registry (kglobalaccel, which lives inside KWin)."""
+
+    def __init__(self):
+        bus = dbus.SessionBus()
+        self.kga = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"),
+                                  "org.kde.KGlobalAccel")
+        self.names = {}  # component → {action: friendly name}
+        for path in self.kga.allComponents():
+            comp = dbus.Interface(bus.get_object("org.kde.kglobalaccel", path), "org.kde.kglobalaccel.Component")
+            props = dbus.Interface(bus.get_object("org.kde.kglobalaccel", path), "org.freedesktop.DBus.Properties")
+            unique = str(props.Get("org.kde.kglobalaccel.Component", "uniqueName"))
+            friendly = str(props.Get("org.kde.kglobalaccel.Component", "friendlyName"))
+            actions = {}
+            for info in comp.allShortcutInfos():
+                # (unique, friendly, componentUnique, componentFriendly, context, contextFriendly, keys, defaults)
+                actions[str(info[0])] = str(info[1])
+            self.names[unique] = (friendly, actions)
+
+    def action_id(self, component, action):
+        if component not in self.names or action not in self.names[component][1]:
+            return None
+        return dbus.Array([component, action, self.names[component][0], self.names[component][1][action]],
+                          signature="s")
+
+    def get(self, component, action):
+        aid = self.action_id(component, action)
+        if aid is None:
+            return None
+        return [[int(k) for k in seq[0] if int(k)] for seq in self.kga.shortcutKeys(aid)]
+
+    def set(self, component, action, keys):
+        aid = self.action_id(component, action)
+        if aid is None:
+            return False
+        value = dbus.Array([dbus.Struct([dbus.Array(seq, signature="i")]) for seq in keys], signature="(ai)")
+        self.kga.setForeignShortcutKeys(aid, value)
+        return True
+
+
+def bloom_actions_ready(accel):
+    return all(accel.action_id("kwin", a) for _, a in MOVES if a)
+
+
+def move_shortcuts(state):
+    accel = Accel()
+    for _ in range(20):  # Bloom's KWin script registers its actions shortly after Bloom starts
+        if bloom_actions_ready(accel):
+            break
+        time.sleep(0.5)
+        accel = Accel()
+    saved = state.setdefault("shortcuts", {})
+    for (comp, action), bloom in MOVES:
+        keys = accel.get(comp, action)
+        if keys is None:
+            continue
+        key = f"{comp}/{action}"
+        if key not in saved:
+            saved[key] = keys
+        if keys:
+            accel.set(comp, action, [])
+        if bloom and saved[key]:
+            if not accel.set("kwin", bloom, saved[key]):
+                print(f"warning: Bloom action {bloom!r} is not registered yet", file=sys.stderr)
+    for bloom, seq in BLOOM_KEYS.items():
+        accel.set("kwin", bloom, [seq])
+
+
+def restore_shortcuts(state):
+    try:
+        accel = Accel()
+    except dbus.DBusException as e:
+        print("warning: could not restore shortcuts:", e, file=sys.stderr)
+        return
+    saved = state.get("shortcuts", {})
+    for (comp, action), bloom in MOVES:
+        if bloom:  # free the key first so Plasma can take it back
+            accel.set("kwin", bloom, [])
+    for bloom in BLOOM_KEYS:
+        accel.set("kwin", bloom, [])
+    for key, keys in saved.items():
+        comp, action = key.split("/", 1)
+        accel.set(comp, action, keys)
+
+
+def write_units():
+    os.makedirs(UNIT_DIR, exist_ok=True)
+    for name, text in (("bloom.service", SERVICE), ("bloom-fallback.service", FALLBACK)):
+        with open(os.path.join(UNIT_DIR, name), "w") as f:
+            f.write(text)
+    systemctl("daemon-reload")
+
+
+def notify(summary, body):
+    run("notify-send", "-a", "Bloom", "-i", "preferences-desktop", summary, body)
+
+
+def enable():
+    state = load_state()
+    state.setdefault("kwinMeta", kconfig_read("kwinrc", "ModifierOnlyShortcuts", "Meta"))
+    state.setdefault("splashEngine", kconfig_read("ksplashrc", "KSplash", "Engine"))
+    state.setdefault("splashTheme", kconfig_read("ksplashrc", "KSplash", "Theme"))
+    state["enabled"] = True
+    save_state(state)
+
+    write_units()
+    systemctl("enable", "bloom.service")
+    systemctl("mask", *MASK)
+
+    # Swap the running shell: Plasma's pieces go first so Bloom can claim the notification,
+    # polkit and tray names.
+    run("qs", "-c", "bloom", "kill")
+    systemctl("stop", *MASK)
+    systemctl("reset-failed", "bloom.service")
+    systemctl("restart", "bloom.service")
+
+    move_shortcuts(state)
+    save_state(state)
+
+    kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", META_TAP)
+    kconfig_write("ksplashrc", "KSplash", "Engine", "none")
+    kconfig_write("ksplashrc", "KSplash", "Theme", "None")
+    run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+    print("bloom")
+
+
+def disable(crashed=False):
+    state = load_state()
+    restore_shortcuts(state)
+    kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", state.get("kwinMeta"))
+    kconfig_write("ksplashrc", "KSplash", "Engine", state.get("splashEngine"))
+    kconfig_write("ksplashrc", "KSplash", "Theme", state.get("splashTheme"))
+    run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+
+    systemctl("unmask", *MASK)
+    systemctl("disable", "bloom.service")
+    if not crashed:
+        systemctl("stop", "bloom.service")
+    run("qs", "-c", "bloom", "kill")
+    systemctl("start", *MASK)
+
+    if os.path.exists(STATE):
+        os.remove(STATE)
+    if crashed:
+        notify("Bloom stopped", "Bloom kept crashing, so Plasma's desktop is back. "
+               "Start Bloom again from its Settings when you're ready.")
+    print("plasma")
+
+
+def status():
+    r = systemctl("is-enabled", "bloom.service")
+    print("bloom" if r.stdout.strip() == "enabled" else "plasma")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if cmd == "enable":
+        enable()
+    elif cmd == "disable":
+        disable(crashed="--crashed" in sys.argv)
+    elif cmd == "status":
+        status()
+    else:
+        sys.exit(__doc__)

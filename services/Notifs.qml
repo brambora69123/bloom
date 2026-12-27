@@ -12,10 +12,24 @@ Singleton {
     readonly property bool active: !Bridge.plasmashell
     property var popups: []
     property int unread: 0
-    readonly property var history: loader.item ? loader.item.trackedNotifications.values : []
+    property var times: ({})          // notification id → arrival time
+    readonly property var history: loader.item ? loader.item.trackedNotifications.values.slice().reverse() : []
 
     function dismiss(n) {
         popups = popups.filter(p => p !== n);
+    }
+    function clearAll() {
+        for (const n of history.slice())
+            n.dismiss();
+        popups = [];
+        unread = 0;
+    }
+    function timeOf(n) {
+        const t = times[n.id];
+        if (!t)
+            return "";
+        const mins = Math.floor((Date.now() - t) / 60000);
+        return mins < 1 ? "now" : mins < 60 ? mins + " min" : Qt.formatTime(new Date(t), "HH:mm");
     }
 
     LazyLoader {
@@ -32,6 +46,7 @@ Singleton {
 
             onNotification: n => {
                 n.tracked = true;
+                root.times[n.id] = Date.now();
                 root.unread++;
                 if (!Config.s.dnd || n.urgency === NotificationUrgency.Critical)
                     root.popups = [n].concat(root.popups).slice(0, 4);

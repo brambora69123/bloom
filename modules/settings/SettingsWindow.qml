@@ -708,9 +708,19 @@ FloatingWindow {
             Card {
                 SettingRow {
                     icon: "desktop_windows"
-                    label: "Plasma's own shell"
-                    sub: Bridge.plasmashell ? "Running alongside Bloom. Plasma still draws the wallpaper, its panels and notifications." : "Not running. Bloom is your shell."
-                    Txt { text: Bridge.plasmashell ? "Running" : "Off"; font.pixelSize: 14; font.weight: Font.Medium; color: Theme.fgSurfaceVariant }
+                    label: "Desktop session"
+                    sub: Session.bloomIsDesktop
+                         ? "Bloom is your desktop. Plasma's shell, panels and notifications are off; KWin still manages windows."
+                         : Bridge.plasmashell
+                           ? "Plasma's shell is running alongside Bloom. Make Bloom your desktop to replace it completely."
+                           : "Bloom is running, but it won't start by itself when you log in."
+                    Button {
+                        label: Session.switching ? "Switching…" : Session.bloomIsDesktop ? "Return to Plasma" : "Make Bloom my desktop"
+                        icon: Session.bloomIsDesktop ? "undo" : "local_florist"
+                        filled: !Session.bloomIsDesktop
+                        enabled: !Session.switching
+                        onClicked: Session.bloomIsDesktop ? Session.usePlasma() : Session.useBloom()
+                    }
                 }
                 Divider {}
                 SettingRow {

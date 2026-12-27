@@ -33,6 +33,25 @@ PanelWindow {
     readonly property var pinnedKeys: Config.s.pinned.map(id => Apps.entry(id)?.id).filter(k => k && groups[k])
     readonly property var runningKeys: Object.keys(groups).filter(k => pinnedKeys.indexOf(k) < 0)
 
+    // Meta+1…9 act like clicking the Nth dock app.
+    Connections {
+        target: Bridge
+        function onDockRequested(index) {
+            if (win.modelData !== Quickshell.screens[0])
+                return;
+            const keys = win.pinnedKeys.concat(win.runningKeys);
+            const g = win.groups[keys[index]];
+            if (!g)
+                return;
+            if (g.windows.length === 0)
+                Apps.launch(g.entry);
+            else if (g.windows.length === 1)
+                Bridge.toggleWindow(g.windows[0].id);
+            else
+                Bridge.activate(g.windows[(g.windows.findIndex(w => w.active) + 1) % g.windows.length].id);
+        }
+    }
+
     anchors.bottom: true
     implicitWidth: dock.width + 80
     implicitHeight: dock.height + Theme.edge + 52

@@ -6,6 +6,8 @@ import qs.components
 import qs.services
 import qs.modules.quicksettings
 import qs.modules.launcher
+import qs.modules.notifications
+import qs.modules.clipboard
 
 // One top-layer surface per screen holding the bar "islands" and the popups that grow
 // out of them (Material container transform). When nothing is open the surface is just
@@ -31,7 +33,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "bloom-shell"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: Ui.launcherOpen ? WlrKeyboardFocus.Exclusive : Ui.qsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: Ui.launcherOpen || Ui.clipOpen ? WlrKeyboardFocus.Exclusive : Ui.popupOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: expanded ? null : pillsRegion
     Region {
@@ -39,6 +41,7 @@ PanelWindow {
         Region { item: left }
         Region { item: clock }
         Region { item: status }
+        Region { item: tray.visible ? tray : null }
     }
 
     BackgroundEffect.blurRegion: Config.s.blur ? blurRegion : null
@@ -47,7 +50,11 @@ PanelWindow {
         Region { item: left; radius: left.height / 2 }
         Region { item: clock; radius: clock.height / 2 }
         Region { item: status; radius: status.height / 2 }
+        Region { item: tray.visible ? tray : null; radius: tray.height / 2 }
         Region { item: qsBox.shown ? qsBox : null; radius: qsBox.radius }
+        Region { item: centerBox.shown ? centerBox : null; radius: centerBox.radius }
+        Region { item: clipBox.shown ? clipBox : null; radius: clipBox.radius }
+        Region { item: trayBox.shown ? trayBox : null; radius: trayBox.radius }
         Region { item: launcherBox.shown ? launcherBox : null; radius: launcherBox.radius }
     }
 
@@ -107,6 +114,21 @@ PanelWindow {
             x: win.width - width - Theme.edge - 2
             y: 10
         }
+        TrayPill {
+            id: tray
+            x: status.x - width - 8
+            y: 10
+            onMenuRequested: (item, x) => Ui.openTrayMenu(item, x)
+        }
+        MouseArea {
+            // The clock pill opens the notification centre.
+            x: clock.x
+            y: clock.y
+            width: clock.width
+            height: clock.height
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.toggleCenter()
+        }
 
         // ---- quick settings: grows out of the status pill
         MorphContainer {
@@ -127,6 +149,78 @@ PanelWindow {
                 sourceComponent: QuickSettings {
                     width: 324
                 }
+            }
+        }
+
+        // ---- notification centre + calendar: grows out of the clock
+        MorphContainer {
+            id: centerBox
+            open: Ui.centerOpen
+            from: Qt.rect(clock.x, clock.y, clock.width, clock.height)
+            to: Qt.rect(Math.round((win.width - 452) / 2), 10, 452, center.implicitHeight + 32)
+            fromRadius: 22
+            toRadius: 32
+            fromColor: Theme.panel
+
+            Loader {
+                id: center
+                x: 16
+                y: 16
+                width: 420
+                active: win.expanded
+                sourceComponent: Center {}
+            }
+        }
+
+        // ---- clipboard history: also from the clock, wider
+        MorphContainer {
+            id: clipBox
+            open: Ui.clipOpen
+            from: Qt.rect(clock.x, clock.y, clock.width, clock.height)
+            to: Qt.rect(Math.round((win.width - 620) / 2), win.barH + 24, 620, clip.implicitHeight + 40)
+            fromRadius: 22
+            toRadius: 32
+            fromColor: Theme.panel
+
+            Loader {
+                id: clip
+                x: 20
+                y: 20
+                width: 580
+                active: win.expanded
+                focus: Ui.clipOpen
+                sourceComponent: ClipboardPanel {
+                    width: 580
+                    active: Ui.clipOpen
+                    focus: Ui.clipOpen
+                }
+            }
+        }
+
+        // ---- tray menu: grows out of the tray icon
+        MorphContainer {
+            id: trayBox
+            property var last: null
+            readonly property real cx: Ui.trayMenu?.x ?? last?.x ?? 0
+            open: Ui.trayMenu !== null
+            from: Qt.rect(cx - 15, 17, 30, 30)
+            to: Qt.rect(Math.max(10, Math.min(win.width - 322, cx - 156)), win.barH + 6, 312, trayMenu.implicitHeight + 16)
+            fromRadius: 15
+            toRadius: 24
+            fromColor: Theme.panel
+            Connections {
+                target: Ui
+                function onTrayMenuChanged() {
+                    if (Ui.trayMenu)
+                        trayBox.last = Ui.trayMenu;
+                }
+            }
+
+            TrayMenu {
+                id: trayMenu
+                x: 16
+                y: 8
+                item: trayBox.last?.item ?? null
             }
         }
 

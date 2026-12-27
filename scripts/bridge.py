@@ -9,6 +9,9 @@ protocols Quickshell speaks, so this small helper sits in between:
   * holds a Do-not-disturb inhibition on Plasma's notification server
   * reads and sets monitor brightness through ``org.kde.ScreenBrightness``
   * watches whether plasmashell is running
+  * keyboard layouts (KWin's org.kde.keyboard)
+  * takes over ``org.kde.LogoutPrompt``, so Ctrl+Alt+Del and logout requests open Bloom's
+    power menu instead of KDE's logout screen
 
 Protocol with the shell: JSON lines. Events go to stdout, commands come in on stdin.
 """
@@ -77,6 +80,34 @@ class Bridge(dbus.service.Object):
     def Toggle(self, name):
         emit({"type": "toggle", "name": str(name)})
 
+    @dbus.service.method(IFACE, in_signature="", out_signature="")
+    def ToggleLauncher(self):  # bound to a tap of the Meta key (kwinrc ModifierOnlyShortcuts)
+        emit({"type": "toggle", "name": "launcher"})
+
+
+class LogoutPrompt(dbus.service.Object):
+    """Stands in for ksmserver-logout-greeter: KDE asks it to show the logout screen."""
+    IF = "org.kde.LogoutPrompt"
+
+    def __init__(self, bus):
+        super().__init__(bus, "/LogoutPrompt")
+
+    @dbus.service.method(IF, in_signature="", out_signature="")
+    def promptLogout(self):
+        emit({"type": "power", "focus": "logout"})
+
+    @dbus.service.method(IF, in_signature="", out_signature="")
+    def promptShutDown(self):
+        emit({"type": "power", "focus": "shutdown"})
+
+    @dbus.service.method(IF, in_signature="", out_signature="")
+    def promptReboot(self):
+        emit({"type": "power", "focus": "reboot"})
+
+    @dbus.service.method(IF, in_signature="", out_signature="")
+    def promptAll(self):
+        emit({"type": "power", "focus": ""})
+
 
 class Services:
     def __init__(self, bus, bridge):
@@ -86,6 +117,8 @@ class Services:
         self.bright_target = None
         self.bright_timer = 0
         self.display = None
+        self.plasma = True
+        self.kb = None
 
     # --- KWin script ------------------------------------------------------------------
     def scripting(self):
@@ -110,11 +143,15 @@ class Services:
     # --- Plasma presence ----------------------------------------------------------------
     def watch_plasma(self):
         def changed(owner):
-            emit({"type": "env", "plasmashell": bool(owner)})
+            self.plasma = bool(owner)
+            emit({"type": "env", "plasmashell": self.plasma})
         self.bus.watch_name_owner("org.kde.plasmashell", changed)
 
     # --- Do not disturb -------------------------------------------------------------------
     def set_dnd(self, on):
+        if not self.plasma:  # Bloom owns notifications then and handles DND itself
+            emit({"type": "dnd", "on": bool(on)})
+            return
         try:
             n = dbus.Interface(self.bus.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
                                "org.freedesktop.Notifications")
@@ -180,6 +217,24 @@ class Services:
             emit({"type": "error", "where": "brightness", "message": str(e)})
         return False
 
+    # --- Keyboard layouts -----------------------------------------------------------------
+    def setup_keyboard(self):
+        try:
+            self.kb = dbus.Interface(self.bus.get_object("org.kde.keyboard", "/Layouts"), "org.kde.KeyboardLayouts")
+            for sig in ("layoutChanged", "layoutListChanged"):
+                self.bus.add_signal_receiver(lambda *_: self.report_keyboard(), signal_name=sig,
+                                             dbus_interface="org.kde.KeyboardLayouts")
+            self.report_keyboard()
+        except dbus.DBusException:
+            emit({"type": "keyboard", "layouts": [], "current": 0})
+
+    def report_keyboard(self):
+        try:
+            layouts = [{"short": str(s), "variant": str(v), "name": str(n)} for (s, v, n) in self.kb.getLayoutsList()]
+            emit({"type": "keyboard", "layouts": layouts, "current": int(self.kb.getLayout())})
+        except dbus.DBusException as e:
+            emit({"type": "error", "where": "keyboard", "message": str(e)})
+
     # --- commands from the shell ----------------------------------------------------------
     def command(self, line):
         try:
@@ -193,6 +248,10 @@ class Services:
             self.set_dnd(bool(c.get("on")))
         elif cmd == "brightness":
             self.set_brightness(c.get("value", 0.5))
+        elif cmd == "layout" and self.kb is not None:
+            self.kb.setLayout(dbus.UInt32(int(c.get("index", 0))))
+        elif cmd == "layoutNext" and self.kb is not None:
+            self.kb.switchToNextLayout()
         elif cmd == "reload":
             self.load_script()
 
@@ -208,6 +267,13 @@ def main():
 
     bridge = Bridge(bus)
     svc = Services(bus, bridge)
+
+    # Route KDE's logout prompts (Ctrl+Alt+Del, "Log out…") to Bloom's power menu.
+    logout = None
+    if bus.request_name("org.kde.LogoutPrompt", dbus.bus.NAME_FLAG_DO_NOT_QUEUE | dbus.bus.NAME_FLAG_REPLACE_EXISTING |
+                        dbus.bus.NAME_FLAG_ALLOW_REPLACEMENT) in (
+            dbus.bus.REQUEST_NAME_REPLY_PRIMARY_OWNER, dbus.bus.REQUEST_NAME_REPLY_ALREADY_OWNER):
+        logout = LogoutPrompt(bus)
     loop = GLib.MainLoop()
 
     def quit_(*_):
@@ -238,6 +304,7 @@ def main():
     emit({"type": "ready"})
     svc.watch_plasma()
     svc.setup_brightness()
+    svc.setup_keyboard()
     svc.load_script()
     loop.run()
     return 0

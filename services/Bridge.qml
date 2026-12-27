@@ -20,9 +20,16 @@ Singleton {
     property bool brightnessAvailable: false
     property real brightness: 0.5
     property bool dnd: false
+    property var layouts: []          // [{ short, variant, name }]
+    property int layoutIndex: 0
+    readonly property var layout: layouts[layoutIndex] ?? null
     readonly property int pid: proc.processId ?? 0
 
     signal toggleRequested(string name)
+    signal powerRequested(string focus)
+    signal keyPressed(string name)
+    signal dockRequested(int index)
+    signal layoutSwitched
 
     function send(obj) {
         if (proc.running)
@@ -41,6 +48,8 @@ Singleton {
         Config.s.dnd = on;
         send({ cmd: "dnd", on: on });
     }
+    function setLayout(i) { send({ cmd: "layout", index: i }); }
+    function nextLayout() { send({ cmd: "layoutNext" }); }
     function windowsOnDesktop(id) {
         return windows.filter(w => w.desktops.length === 0 || w.desktops.indexOf(id) >= 0);
     }
@@ -77,6 +86,23 @@ Singleton {
         case "toggle":
             toggleRequested(e.name);
             break;
+        case "power":
+            powerRequested(e.focus || "");
+            break;
+        case "key":
+            keyPressed(e.name);
+            break;
+        case "dock":
+            dockRequested(e.index);
+            break;
+        case "keyboard": {
+            const changed = layouts.length > 0 && e.current !== layoutIndex;
+            layouts = e.layouts;
+            layoutIndex = e.current;
+            if (changed)
+                layoutSwitched();
+            break;
+        }
         case "error":
             console.warn("bridge:", e.where, e.message);
             break;

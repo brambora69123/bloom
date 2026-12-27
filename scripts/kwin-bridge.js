@@ -106,6 +106,32 @@ registerShortcut("Bloom: Quick settings", "Bloom: Open quick settings", "Meta+N"
                  () => send({ type: "toggle", name: "quicksettings" }));
 registerShortcut("Bloom: Settings", "Bloom: Open Bloom settings", "Meta+Alt+S",
                  () => send({ type: "toggle", name: "settings" }));
+registerShortcut("Bloom: Clipboard", "Bloom: Clipboard history", "Meta+V",
+                 () => send({ type: "toggle", name: "clipboard" }));
+registerShortcut("Bloom: Launcher (Alt+F1)", "Bloom: Open the app launcher (alternative)", "Alt+F1",
+                 () => send({ type: "toggle", name: "launcher" }));
+registerShortcut("Bloom: Power", "Bloom: Power menu", "Meta+Escape",
+                 () => send({ type: "power", focus: "toggle" }));
+// Hardware keys. Plasma handles these inside plasmashell's applets, so Bloom takes them over
+// (scripts/session.py moves the keys from the kmix/mediacontrol components to these actions).
+const keys = [
+    ["Bloom: Volume up", "Volume Up", "volup"],
+    ["Bloom: Volume down", "Volume Down", "voldown"],
+    ["Bloom: Volume up (small)", "Shift+Volume Up", "volupSmall"],
+    ["Bloom: Volume down (small)", "Shift+Volume Down", "voldownSmall"],
+    ["Bloom: Mute", "Volume Mute", "mute"],
+    ["Bloom: Mic mute", "Microphone Mute", "micmute"],
+    ["Bloom: Play/pause", "Media Play", "playpause"],
+    ["Bloom: Pause", "Media Pause", "pause"],
+    ["Bloom: Next track", "Media Next", "next"],
+    ["Bloom: Previous track", "Media Previous", "previous"],
+    ["Bloom: Stop media", "Media Stop", "stop"],
+];
+keys.forEach(([name, key, id]) =>
+    registerShortcut(name, name, key, () => send({ type: "key", name: id })));
+for (let i = 1; i <= 9; i++)
+    registerShortcut("Bloom: Dock app " + i, "Bloom: Open dock app " + i, "Meta+" + i,
+                     () => send({ type: "dock", index: i - 1 }));
 
 snapshot();
 poll();

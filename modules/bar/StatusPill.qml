@@ -16,6 +16,35 @@ Pill {
         anchors.centerIn: parent
         spacing: 14
 
+        Rectangle {
+            id: kbd
+            visible: Bridge.layouts.length > 1
+            width: kbdText.implicitWidth + 14
+            height: 24
+            radius: kbdArea.containsMouse ? 8 : 12
+            anchors.verticalCenter: parent.verticalCenter
+            color: kbdArea.containsMouse ? Theme.primary : Theme.alpha(Theme.fgSurface, 0.08)
+            Behavior on radius { Anim { spec: Motion.spatialFast } }
+            Behavior on color { CAnim {} }
+            Txt {
+                id: kbdText
+                anchors.centerIn: parent
+                text: (Bridge.layout?.short ?? "").toUpperCase()
+                font.pixelSize: 12
+                font.weight: Font.Bold
+                font.letterSpacing: 0.5
+                color: kbdArea.containsMouse ? Theme.fgPrimary : Theme.fgSurfaceVariant
+            }
+            MouseArea {
+                id: kbdArea
+                anchors.fill: parent
+                anchors.margins: -4
+                z: 2
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Bridge.nextLayout()
+            }
+        }
         Icon { icon: Net.icon; color: Theme.fgSurfaceVariant; size: 19 }
         Icon { icon: Bt.icon; visible: Bt.available && Bt.enabled; color: Theme.fgSurfaceVariant; size: 19 }
         Icon { icon: Audio.icon; color: Theme.fgSurfaceVariant; size: 19 }
@@ -48,6 +77,7 @@ Pill {
 
     MouseArea {
         id: hover
+        z: -1
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

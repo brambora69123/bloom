@@ -88,10 +88,7 @@ Column {
             }
             IconButton {
                 icon: "power_settings_new"
-                onClicked: {
-                    Ui.closePopups();
-                    Quickshell.execDetached(["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt.promptAll"]);
-                }
+                onClicked: Ui.openPower("")
             }
         }
     }

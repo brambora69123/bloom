@@ -18,6 +18,9 @@ PanelWindow {
     visible: Notifs.active && Notifs.popups.length > 0
     anchors.top: true
     margins.top: 8
+    // Sit below the bar without reserving space of our own (the default would push windows down).
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
     implicitWidth: 420
     implicitHeight: Math.max(1, list.contentHeight + 20)
     color: "transparent"
