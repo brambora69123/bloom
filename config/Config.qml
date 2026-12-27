@@ -1,0 +1,56 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// User settings, persisted to ~/.config/bloom/settings.json.
+// Everything here is edited from the Settings app; nobody has to touch the file.
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property alias s: adapter
+    property bool loaded: false
+
+    FileView {
+        path: root.home + "/.config/bloom/settings.json"
+        watchChanges: true
+        atomicWrites: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoaded: root.loaded = true
+        onLoadFailed: err => {
+            if (err === FileViewError.FileNotFound)
+                writeAdapter();
+            root.loaded = true;
+        }
+
+        JsonAdapter {
+            id: adapter
+
+            // Appearance
+            property bool dark: true
+            property string colorSource: "wallpaper"   // "wallpaper" | "custom"
+            property string customColor: "#7171ac"
+            property string scheme: "tonal_spot"       // Material scheme variant
+            property bool themedIcons: true
+            property bool matchApps: true              // keep kde-material-you-colors in sync
+            property bool blur: true
+
+            // Wallpaper
+            property string wallpaper: ""
+            property var wallpaperDirs: [root.home + "/Pictures/Wallpapers", "/usr/share/wallpapers/cachyos-wallpapers"]
+
+            // Motion
+            property string feel: "expressive"         // "calm" | "balanced" | "expressive"
+            property real animSpeed: 1.0
+
+            // Panels
+            property bool clock24h: true
+            property var pinned: ["org.kde.dolphin", "org.kde.konsole", "systemsettings"]
+
+            // Notifications
+            property bool dnd: false
+        }
+    }
+}

@@ -1,0 +1,111 @@
+// Bloom ⇄ KWin bridge script.
+//
+// Loaded into KWin by scripts/bridge.py. It reports windows and virtual desktops to the
+// dev.bloom.Bridge D-Bus service and long-polls that service for commands (activate,
+// minimise, switch desktop…). It also registers Bloom's global shortcuts, which then show
+// up (and can be rebound) in System Settings → Shortcuts → KWin.
+
+const SVC = "dev.bloom.Bridge", OBJ = "/Bridge", IFACE = "dev.bloom.Bridge";
+const watched = {};
+
+function send(obj) {
+    callDBus(SVC, OBJ, IFACE, "Event", JSON.stringify(obj));
+}
+
+function isTask(w) {
+    return w && w.normalWindow && !w.skipTaskbar && !w.deleted;
+}
+
+function idOf(w) {
+    return w.internalId.toString();
+}
+
+function snapshot() {
+    const active = workspace.activeWindow;
+    const windows = workspace.windowList().filter(isTask).map(w => ({
+        id: idOf(w),
+        app: w.desktopFileName || "",
+        cls: w.resourceClass || "",
+        title: w.caption,
+        min: w.minimized,
+        active: w === active,
+        desktops: w.onAllDesktops ? [] : w.desktops.map(d => d.id),
+        pid: w.pid
+    }));
+    send({
+        type: "state",
+        windows: windows,
+        desktops: workspace.desktops.map(d => ({ id: d.id, name: d.name })),
+        current: workspace.currentDesktop ? workspace.currentDesktop.id : ""
+    });
+}
+
+function watch(w) {
+    if (!w || watched[idOf(w)]) return;
+    watched[idOf(w)] = true;
+    w.captionChanged.connect(snapshot);
+    w.minimizedChanged.connect(snapshot);
+    w.desktopsChanged.connect(snapshot);
+    w.skipTaskbarChanged.connect(snapshot);
+}
+
+function find(id) {
+    return workspace.windowList().find(w => idOf(w) === id);
+}
+
+function activate(w) {
+    if (!w) return;
+    if (!w.onAllDesktops && w.desktops.length && w.desktops.indexOf(workspace.currentDesktop) < 0)
+        workspace.currentDesktop = w.desktops[0];
+    w.minimized = false;
+    workspace.activeWindow = w;
+}
+
+function handle(c) {
+    const w = c.id ? find(c.id) : null;
+    switch (c.cmd) {
+    case "snapshot": snapshot(); break;
+    case "activate": activate(w); break;
+    case "minimize": if (w) w.minimized = true; break;
+    case "toggle":
+        if (!w) break;
+        if (w === workspace.activeWindow && !w.minimized) w.minimized = true;
+        else activate(w);
+        break;
+    case "close": if (w) w.closeWindow(); break;
+    case "desktop": {
+        const d = workspace.desktops[c.index];
+        if (d) workspace.currentDesktop = d;
+        break;
+    }
+    }
+}
+
+function poll() {
+    callDBus(SVC, OBJ, IFACE, "WaitCommand", function (reply) {
+        try {
+            const c = JSON.parse(reply);
+            if (c.cmd !== "noop") handle(c);
+        } catch (e) {
+            print("bloom-bridge: bad command: " + e);
+        }
+        poll();
+    });
+}
+
+workspace.windowList().forEach(watch);
+workspace.windowAdded.connect(w => { watch(w); snapshot(); });
+workspace.windowRemoved.connect(w => { delete watched[idOf(w)]; snapshot(); });
+workspace.windowActivated.connect(snapshot);
+workspace.currentDesktopChanged.connect(snapshot);
+workspace.desktopsChanged.connect(snapshot);
+
+registerShortcut("Bloom: Launcher", "Bloom: Open the app launcher", "Meta+Space",
+                 () => send({ type: "toggle", name: "launcher" }));
+registerShortcut("Bloom: Quick settings", "Bloom: Open quick settings", "Meta+N",
+                 () => send({ type: "toggle", name: "quicksettings" }));
+registerShortcut("Bloom: Settings", "Bloom: Open Bloom settings", "Meta+Alt+S",
+                 () => send({ type: "toggle", name: "settings" }));
+
+snapshot();
+poll();

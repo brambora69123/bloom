@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Bloom bridge: the shell's link to KWin and a few Plasma services.
+
+Quickshell has no generic D-Bus API and KWin doesn't offer the Wayland window-list
+protocols Quickshell speaks, so this small helper sits in between:
+
+  * owns ``dev.bloom.Bridge`` on the session bus and loads ``kwin-bridge.js`` into KWin;
+    the script reports windows/desktops through ``Event`` and long-polls ``WaitCommand``
+  * holds a Do-not-disturb inhibition on Plasma's notification server
+  * reads and sets monitor brightness through ``org.kde.ScreenBrightness``
+  * watches whether plasmashell is running
+
+Protocol with the shell: JSON lines. Events go to stdout, commands come in on stdin.
+"""
+import json
+import os
+import signal
+import sys
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+from gi.repository import GLib
+
+NAME = IFACE = "dev.bloom.Bridge"
+PATH = "/Bridge"
+SCRIPT = "bloom-bridge"
+SCRIPT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kwin-bridge.js")
+KWIN_CMDS = {"snapshot", "activate", "minimize", "toggle", "close", "desktop"}
+
+
+def emit(obj):
+    sys.stdout.write(json.dumps(obj, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+
+
+class Bridge(dbus.service.Object):
+    def __init__(self, bus):
+        super().__init__(bus, PATH)
+        self.queue = []
+        self.waiter = None
+        self.keepalive = 0
+
+    # --- called by the KWin script -------------------------------------------------
+    @dbus.service.method(IFACE, in_signature="s", out_signature="")
+    def Event(self, payload):
+        sys.stdout.write(str(payload).replace("\n", " ") + "\n")
+        sys.stdout.flush()
+
+    @dbus.service.method(IFACE, in_signature="", out_signature="s", async_callbacks=("ok", "err"))
+    def WaitCommand(self, ok, err):
+        if self.queue:
+            ok(self.queue.pop(0))
+            return
+        self._release('{"cmd":"noop"}')
+        self.waiter = ok
+        # Answer before D-Bus' 25 s timeout so the script's poll loop never breaks.
+        self.keepalive = GLib.timeout_add_seconds(20, self._release, '{"cmd":"noop"}')
+
+    def _release(self, cmd):
+        if self.keepalive:
+            GLib.source_remove(self.keepalive)
+            self.keepalive = 0
+        if self.waiter:
+            w, self.waiter = self.waiter, None
+            w(cmd)
+        return False
+
+    def push(self, cmd):
+        if self.waiter:
+            self._release(cmd)
+        else:
+            self.queue = (self.queue + [cmd])[-32:]
+
+    # --- for shortcuts and other programs --------------------------------------------
+    @dbus.service.method(IFACE, in_signature="s", out_signature="")
+    def Toggle(self, name):
+        emit({"type": "toggle", "name": str(name)})
+
+
+class Services:
+    def __init__(self, bus, bridge):
+        self.bus = bus
+        self.bridge = bridge
+        self.dnd_cookie = None
+        self.bright_target = None
+        self.bright_timer = 0
+        self.display = None
+
+    # --- KWin script ------------------------------------------------------------------
+    def scripting(self):
+        return dbus.Interface(self.bus.get_object("org.kde.KWin", "/Scripting"), "org.kde.kwin.Scripting")
+
+    def load_script(self):
+        try:
+            s = self.scripting()
+            if s.isScriptLoaded(SCRIPT):
+                s.unloadScript(SCRIPT)
+            s.loadScript(SCRIPT_FILE, SCRIPT, signature="ss")
+            s.start()
+        except dbus.DBusException as e:
+            emit({"type": "error", "where": "kwin", "message": str(e)})
+
+    def unload_script(self):
+        try:
+            self.scripting().unloadScript(SCRIPT)
+        except dbus.DBusException:
+            pass
+
+    # --- Plasma presence ----------------------------------------------------------------
+    def watch_plasma(self):
+        def changed(owner):
+            emit({"type": "env", "plasmashell": bool(owner)})
+        self.bus.watch_name_owner("org.kde.plasmashell", changed)
+
+    # --- Do not disturb -------------------------------------------------------------------
+    def set_dnd(self, on):
+        try:
+            n = dbus.Interface(self.bus.get_object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
+                               "org.freedesktop.Notifications")
+            if on and self.dnd_cookie is None:
+                self.dnd_cookie = n.Inhibit("bloom", "Do not disturb", dbus.Dictionary({}, signature="sv"))
+            elif not on and self.dnd_cookie is not None:
+                n.UnInhibit(dbus.UInt32(self.dnd_cookie))
+                self.dnd_cookie = None
+        except dbus.DBusException as e:
+            emit({"type": "error", "where": "dnd", "message": str(e)})
+        emit({"type": "dnd", "on": self.dnd_cookie is not None})
+
+    # --- Brightness -----------------------------------------------------------------------
+    def setup_brightness(self):
+        try:
+            sb = self.bus.get_object("org.kde.ScreenBrightness", "/org/kde/ScreenBrightness")
+            names = sb.Get("org.kde.ScreenBrightness", "DisplaysDBusNames",
+                           dbus_interface="org.freedesktop.DBus.Properties")
+            if not names:
+                raise dbus.DBusException("no displays")
+            self.display = str(names[0])
+            self.bus.add_signal_receiver(self.on_brightness, signal_name="BrightnessChanged",
+                                         dbus_interface="org.kde.ScreenBrightness")
+            self.report_brightness()
+        except dbus.DBusException:
+            emit({"type": "brightness", "available": False})
+
+    def display_obj(self):
+        return self.bus.get_object("org.kde.ScreenBrightness", f"/org/kde/ScreenBrightness/{self.display}")
+
+    def report_brightness(self):
+        props = self.display_obj().GetAll("org.kde.ScreenBrightness.Display",
+                                          dbus_interface="org.freedesktop.DBus.Properties")
+        mx = int(props.get("MaxBrightness", 0)) or 1
+        emit({"type": "brightness", "available": True, "value": int(props.get("Brightness", 0)) / mx,
+              "label": str(props.get("Label", ""))})
+
+    def on_brightness(self, *args):
+        if self.bright_target is None:  # ignore echoes of our own drag
+            try:
+                self.report_brightness()
+            except dbus.DBusException:
+                pass
+
+    def set_brightness(self, value):
+        # DDC/CI monitors are slow: coalesce a slider drag into ~12 writes per second.
+        self.bright_target = max(0.0, min(1.0, float(value)))
+        if not self.bright_timer:
+            self.bright_timer = GLib.timeout_add(80, self._apply_brightness)
+
+    def _apply_brightness(self):
+        self.bright_timer = 0
+        target, self.bright_target = self.bright_target, None
+        if target is None or not self.display:
+            return False
+        try:
+            d = self.display_obj()
+            mx = int(d.Get("org.kde.ScreenBrightness.Display", "MaxBrightness",
+                           dbus_interface="org.freedesktop.DBus.Properties"))
+            d.SetBrightness(int(round(target * mx)), dbus.UInt32(1),  # 1 = no Plasma OSD
+                            dbus_interface="org.kde.ScreenBrightness.Display")
+        except dbus.DBusException as e:
+            emit({"type": "error", "where": "brightness", "message": str(e)})
+        return False
+
+    # --- commands from the shell ----------------------------------------------------------
+    def command(self, line):
+        try:
+            c = json.loads(line)
+        except ValueError:
+            return
+        cmd = c.get("cmd")
+        if cmd in KWIN_CMDS:
+            self.bridge.push(json.dumps(c))
+        elif cmd == "dnd":
+            self.set_dnd(bool(c.get("on")))
+        elif cmd == "brightness":
+            self.set_brightness(c.get("value", 0.5))
+        elif cmd == "reload":
+            self.load_script()
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    if bus.request_name(NAME, dbus.bus.NAME_FLAG_DO_NOT_QUEUE | dbus.bus.NAME_FLAG_REPLACE_EXISTING |
+                        dbus.bus.NAME_FLAG_ALLOW_REPLACEMENT) not in (
+            dbus.bus.REQUEST_NAME_REPLY_PRIMARY_OWNER, dbus.bus.REQUEST_NAME_REPLY_ALREADY_OWNER):
+        emit({"type": "error", "where": "bus", "message": "dev.bloom.Bridge is taken"})
+        return 1
+
+    bridge = Bridge(bus)
+    svc = Services(bus, bridge)
+    loop = GLib.MainLoop()
+
+    def quit_(*_):
+        svc.unload_script()
+        if svc.dnd_cookie is not None:
+            svc.set_dnd(False)
+        loop.quit()
+        return False
+
+    def on_stdin(fd, cond):
+        if cond & (GLib.IO_HUP | GLib.IO_ERR):
+            return quit_()
+        line = sys.stdin.readline()
+        if not line:
+            return quit_()
+        svc.command(line)
+        return True
+
+    GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, on_stdin)
+    try:
+        from gi.repository import GLibUnix
+        add_signal = GLibUnix.signal_add
+    except ImportError:
+        add_signal = GLib.unix_signal_add
+    add_signal(GLib.PRIORITY_DEFAULT, signal.SIGTERM, quit_)
+    add_signal(GLib.PRIORITY_DEFAULT, signal.SIGINT, quit_)
+
+    emit({"type": "ready"})
+    svc.watch_plasma()
+    svc.setup_brightness()
+    svc.load_script()
+    loop.run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
