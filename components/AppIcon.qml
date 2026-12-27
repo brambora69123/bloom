@@ -1,12 +1,12 @@
 import QtQuick
-import QtQuick.Effects
-import Quickshell
-import Quickshell.Widgets
+import QtQuick.Shapes
 import qs.config
 import qs.services
 
-// An app icon sitting on its own Material Expressive shape. With "themed icons" on, the
-// icon is tinted with the wallpaper colours (like Android's themed icons).
+// An app as Bloom draws it: a glyph on its own Material Expressive shape (like Android's
+// themed icons). The glyph is a Material Symbol, the app's monochrome brand logo, or a
+// monogram (see Glyphs). Themed: tinted with the wallpaper colours. Otherwise each app gets
+// its own hue (its brand colour where it has one).
 Item {
     id: root
 
@@ -17,38 +17,67 @@ Item {
     property string baseShape: Shapes.forKey(key)
     property string hoverShape: baseShape === "squircle" ? "cookie9" : "squircle"
 
-    readonly property int tone: {
+    readonly property var glyph: Glyphs.resolve(entry, fallbackIcon)
+    readonly property int hash: {
+        const k = String(key || "");
         let h = 7;
-        for (let i = 0; i < key.length; i++)
-            h = (h * 17 + key.charCodeAt(i)) >>> 0;
-        return h % 3;
+        for (let i = 0; i < k.length; i++)
+            h = (h * 17 + k.charCodeAt(i)) % 1000003;  // stays a positive int
+        return h;
     }
+    readonly property int tone: hash % 3
+    readonly property real hue: glyph.hue >= 0 ? glyph.hue : (hash % 360) / 360
     readonly property bool themed: Config.s.themedIcons
-    readonly property color container: !themed ? Theme.surfaceContainerHighest : [Theme.primaryContainer, Theme.secondaryContainer, Theme.tertiaryContainer][tone]
-    readonly property color fgContainer: [Theme.fgPrimaryContainer, Theme.fgSecondaryContainer, Theme.fgTertiaryContainer][tone]
+    // Three tones that sit together as one family. (Not the tertiary container: in the 2025
+    // colour spec it is a bright pastel in dark mode and looks like a stray tint.)
+    readonly property color container: themed ? (tone === 0 ? Theme.primaryContainer : tone === 1 ? Theme.secondaryContainer : Qt.tint(Theme.surfaceContainerHighest, Theme.alpha(Theme.primary, 0.14)))
+                                              : Qt.hsla(hue, 0.62, Config.s.dark ? 0.68 : 0.62, 1)
+    readonly property color ink: themed ? (tone === 0 ? Theme.fgPrimaryContainer : tone === 1 ? Theme.fgSecondaryContainer : Theme.primary)
+                                        : Qt.hsla(hue, 0.7, 0.14, 1)
 
     MorphShape {
         anchors.fill: parent
         shape: root.hovered ? root.hoverShape : root.baseShape
         color: root.container
+        Behavior on color { CAnim {} }
         rotation: root.hovered ? 18 : 0
         Behavior on rotation { Anim { spec: Motion.spatial } }
     }
 
-    IconImage {
-        id: img
+    Icon {
+        visible: root.glyph.kind === "symbol"
         anchors.centerIn: parent
-        implicitSize: Math.round(root.width * 0.6)
-        source: Apps.icon(root.entry, root.fallbackIcon)
-        asynchronous: true
-        visible: !root.themed
+        icon: root.glyph.kind === "symbol" ? root.glyph.value : ""
+        size: Math.round(root.width * 0.5)
+        fill: 1
+        weight: 500
+        color: root.ink
     }
-    MultiEffect {
-        anchors.fill: img
-        source: img
-        visible: root.themed
-        colorization: 1.0
-        colorizationColor: root.fgContainer
-        brightness: 0.1
+
+    // Brand logos are 24×24 SVG paths, drawn as vectors so they stay crisp at any size.
+    Shape {
+        visible: root.glyph.kind === "brand"
+        width: 24
+        height: 24
+        anchors.centerIn: parent
+        scale: root.width * 0.46 / 24
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: root.ink
+            fillRule: ShapePath.WindingFill
+            strokeWidth: -1
+            PathSvg { path: root.glyph.kind === "brand" ? root.glyph.value : "" }
+        }
+    }
+
+    Txt {
+        visible: root.glyph.kind === "mono"
+        anchors.centerIn: parent
+        text: root.glyph.kind === "mono" ? root.glyph.value : ""
+        font.pixelSize: Math.round(root.width * (text.length > 1 ? 0.36 : 0.44))
+        font.weight: Font.Bold
+        rond: 100
+        wdth: text.length > 1 ? 90 : 100
+        color: root.ink
     }
 }

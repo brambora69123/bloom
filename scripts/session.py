@@ -10,7 +10,9 @@ Everything `enable` changes is reversible and recorded in ~/.local/state/bloom/s
   * global shortcuts that plasmashell/kmix/mediacontrol own (Meta+1…9, Meta+V, volume and media
     keys) are moved to Bloom's actions; their previous keys are saved and restored on `disable`
   * kwinrc: a tap on Meta opens Bloom's launcher
-  * ksplashrc: no Plasma splash screen
+  * the look: Bloom's colours for apps (kde-colors.py), Bloom's icon and cursor themes, Breeze
+    window decorations with rounded content, no splash screen. `disable` applies a clean Breeze
+    Dark instead, so Plasma always comes back as stock Plasma.
 
 If Bloom keeps crashing (5 times in a minute), systemd runs `session.py disable` so you are never
 left without a desktop.
@@ -50,6 +52,7 @@ MOVES = [(("plasmashell", f"activate task manager entry {i}"), f"Bloom: Dock app
 BLOOM_KEYS = {"Bloom: Launcher (Alt+F1)": [0x08000000 | 0x01000030]}  # Alt+F1
 
 META_TAP = "dev.bloom.Bridge,/Bridge,dev.bloom.Bridge,ToggleLauncher"
+SETTINGS = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "bloom/settings.json")
 
 SERVICE = f"""[Unit]
 Description=Bloom desktop shell
@@ -225,11 +228,62 @@ def notify(summary, body):
     run("notify-send", "-a", "Bloom", "-i", "preferences-desktop", summary, body)
 
 
+def bloom_settings():
+    try:
+        with open(SETTINGS) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def icon_theme(name, dark):
+    """"Colloid" → "Colloid-Dark" / "Colloid-Light" when the theme comes in both."""
+    if not name:
+        return None
+    variant = f"{name}-{'Dark' if dark else 'Light'}"
+    for d in (HOME + "/.local/share/icons", "/usr/share/icons"):
+        if os.path.isdir(os.path.join(d, variant)):
+            return variant
+    return name
+
+
+def gtk_theme(name):
+    run("qdbus6", "org.kde.kded6", "/modules/gtkconfig", "org.kde.GtkConfig.setGtkTheme", name)
+
+
+def bloom_look():
+    """Bloom's look for apps and windows; Bloom Settings changes each of these live, too."""
+    s = bloom_settings()
+    gtk_theme("Breeze")  # first: kded rewrites the GTK settings when the colours change
+    if s.get("matchApps", True):
+        run("python3", os.path.join(HERE, "kde-colors.py"), *([] if s.get("dark", True) else ["--light"]))
+    icons = icon_theme(s.get("iconTheme"), s.get("dark", True))
+    if icons:
+        run("/usr/lib/plasma-changeicons", icons)
+    cursor = s.get("cursorTheme", "Bibata-Modern-Classic")
+    if cursor:
+        run("plasma-apply-cursortheme", cursor)
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSize", "None" if s.get("roundedWindows", True) else "Normal")
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
+    kconfig_write("ksplashrc", "KSplash", "Engine", "none")
+    kconfig_write("ksplashrc", "KSplash", "Theme", "None")
+
+
+def plasma_look():
+    """Stock Breeze Dark: colours, icons, cursor, widget style, decorations, splash."""
+    run("plasma-apply-lookandfeel", "-a", "org.kde.breezedark.desktop")
+    for key in ("BorderSize", "BorderSizeAuto", "library", "theme"):
+        kconfig_write("kwinrc", "org.kde.kdecoration2", key, None)
+    for key in ("Engine", "Theme"):
+        kconfig_write("ksplashrc", "KSplash", key, None)
+    gtk_theme("Breeze")
+
+
 def enable():
     state = load_state()
     state.setdefault("kwinMeta", kconfig_read("kwinrc", "ModifierOnlyShortcuts", "Meta"))
-    state.setdefault("splashEngine", kconfig_read("ksplashrc", "KSplash", "Engine"))
-    state.setdefault("splashTheme", kconfig_read("ksplashrc", "KSplash", "Theme"))
     state["enabled"] = True
     save_state(state)
 
@@ -248,8 +302,7 @@ def enable():
     save_state(state)
 
     kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", META_TAP)
-    kconfig_write("ksplashrc", "KSplash", "Engine", "none")
-    kconfig_write("ksplashrc", "KSplash", "Theme", "None")
+    bloom_look()
     run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     print("bloom")
 
@@ -258,8 +311,7 @@ def disable(crashed=False):
     state = load_state()
     restore_shortcuts(state)
     kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", state.get("kwinMeta"))
-    kconfig_write("ksplashrc", "KSplash", "Engine", state.get("splashEngine"))
-    kconfig_write("ksplashrc", "KSplash", "Theme", state.get("splashTheme"))
+    plasma_look()
     run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
 
     systemctl("unmask", *MASK)
@@ -290,5 +342,8 @@ if __name__ == "__main__":
         disable(crashed="--crashed" in sys.argv)
     elif cmd == "status":
         status()
+    elif cmd == "look":  # re-apply Bloom's look (used after changing it in Bloom Settings)
+        bloom_look()
+        run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     else:
         sys.exit(__doc__)

@@ -22,8 +22,8 @@ Singleton {
         scan.running = true;
     }
 
-    // Adopt wallpapers changed from Plasma's own settings, too.
-    onPlasmaWallpaperChanged: if (plasmaWallpaper && Config.loaded && plasmaWallpaper !== Config.s.wallpaper)
+    // Adopt wallpapers changed from Plasma's own settings while Plasma's shell is running.
+    onPlasmaWallpaperChanged: if (Bridge.plasmashell && plasmaWallpaper && Config.loaded && plasmaWallpaper !== Config.s.wallpaper)
         Config.s.wallpaper = plasmaWallpaper
 
     FileView {

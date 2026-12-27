@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Regenerates the Material colour scheme whenever its inputs change, and keeps your KDE
-// apps (via kde-material-you-colors) on the same colours.
+// Regenerates the Material colour scheme whenever its inputs change, and gives KDE and GTK
+// apps the same colours (scripts/kde-colors.py writes and applies a KDE colour scheme).
 Singleton {
     id: root
 
@@ -36,19 +36,27 @@ Singleton {
             args.push("--color", Config.s.customColor);
         gen.command = args;
         gen.running = true;
-        syncApps();
     }
 
     function syncApps() {
         if (!Config.loaded || !Config.s.matchApps)
             return;
-        Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/sync-apps.py", "--color", fromWallpaper ? "" : Config.s.customColor, "--light", Config.s.dark ? "false" : "true"]);
+        Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/kde-colors.py"].concat(Config.s.dark ? [] : ["--light"]));
+    }
+
+    // System icon theme, in its dark or light variant when it has both (e.g. Colloid-Dark).
+    function syncIcons() {
+        if (!Config.loaded || !Config.s.iconTheme)
+            return;
+        Quickshell.execDetached(["sh", "-c", "n=$1; v=$1-$2; for d in \"$HOME/.local/share/icons\" /usr/share/icons; do [ -d \"$d/$v\" ] && n=$v; done; exec /usr/lib/plasma-changeicons \"$n\"",
+                                 "sh", Config.s.iconTheme, Config.s.dark ? "Dark" : "Light"]);
     }
 
     Connections {
         target: Config.s
-        function onDarkChanged() { root.syncApps(); }
+        function onDarkChanged() { root.syncApps(); root.syncIcons(); }
         function onMatchAppsChanged() { root.syncApps(); }
+        function onIconThemeChanged() { root.syncIcons(); }
     }
     Connections {
         target: Config
@@ -62,6 +70,7 @@ Singleton {
         }
         onExited: {
             Theme.reloadColors();
+            root.syncApps();
             if (root.pending) {
                 root.pending = false;
                 root.generate();

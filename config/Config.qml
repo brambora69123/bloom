@@ -34,7 +34,10 @@ Singleton {
             property string customColor: "#7171ac"
             property string scheme: "tonal_spot"       // Material scheme variant
             property bool themedIcons: true
-            property bool matchApps: true              // keep kde-material-you-colors in sync
+            property bool matchApps: true              // give KDE/GTK apps Bloom's colours (kde-colors.py)
+            property string iconTheme: ""              // system icon theme while Bloom is the desktop
+            property string cursorTheme: "Bibata-Modern-Classic"
+            property bool roundedWindows: true         // no window borders, so content gets rounded corners
             property bool blur: true
 
             // Wallpaper

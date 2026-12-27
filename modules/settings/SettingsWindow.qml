@@ -480,7 +480,7 @@ FloatingWindow {
                 SettingRow {
                     icon: "format_paint"
                     label: "Match KDE apps"
-                    sub: "Keep kde-material-you-colors on the same colours, so Dolphin, Konsole and friends match"
+                    sub: "Give Dolphin, Konsole, System Settings and GTK apps Bloom's colours"
                     M3Switch { checked: Config.s.matchApps; onToggled: Config.s.matchApps = !Config.s.matchApps }
                 }
                 Divider {}
@@ -663,9 +663,8 @@ FloatingWindow {
                     anchors.centerIn: parent
                     width: 320
                     height: 168
-                    radius: Windows.radius
-                    color: Theme.surfaceContainerHighest
-                    Behavior on radius { Anim { spec: Motion.spatialFast } }
+                    radius: 10
+                    color: Theme.surfaceContainer
                     // title bar
                     Row {
                         x: pw.width - width - 14
@@ -676,7 +675,14 @@ FloatingWindow {
                             Icon { required property string modelData; icon: modelData; size: 16; color: Theme.fgSurfaceVariant }
                         }
                     }
-                    Txt { x: 16; y: 10; text: "Files"; font.pixelSize: 13; font.weight: Font.Medium }
+                    Txt {
+                        x: Windows.titleAlignment === "AlignLeft" ? 16 : (pw.width - width) / 2
+                        y: 10
+                        text: "Files"
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        Behavior on x { Anim { spec: Motion.spatial } }
+                    }
                     // window content: rounded with the frame when borders are off, square inside a border otherwise
                     Rectangle {
                         readonly property int border: Windows.roundedContent ? 0 : 5
@@ -710,27 +716,34 @@ FloatingWindow {
                     sub: "Clip what's inside a window to its rounded corners, instead of a square inside a rounded frame. Turns off the thin window border; edges still resize."
                     M3Switch { checked: Windows.roundedContent; onToggled: Windows.setRoundedContent(!Windows.roundedContent) }
                 }
-                Divider { visible: Windows.klassy }
-                SettingRow {
-                    visible: Windows.klassy
-                    icon: "crop_free"
-                    label: "Corner radius"
-                    sub: Windows.radius + " px"
-                    M3Slider {
-                        width: 260
-                        small: true
-                        value: Windows.radius / 24
-                        onMoved: v => Windows.setRadius(v * 24)
-                    }
-                }
             }
 
             H2 { text: "Title bars" }
             Card {
                 SettingRow {
+                    icon: "format_align_center"
+                    label: "Title"
+                    Segmented {
+                        options: [{ value: "AlignLeft", label: "Left" }, { value: "AlignCenter", label: "Centred" }]
+                        current: Windows.titleAlignment
+                        onSelected: v => Windows.setTitleAlignment(v)
+                    }
+                }
+                Divider {}
+                SettingRow {
+                    icon: "radio_button_checked"
+                    label: "Buttons"
+                    Segmented {
+                        options: [{ value: "ButtonSmall", label: "Small" }, { value: "ButtonDefault", label: "Medium" }, { value: "ButtonLarge", label: "Large" }]
+                        current: Windows.buttonSize
+                        onSelected: v => Windows.setButtonSize(v)
+                    }
+                }
+                Divider {}
+                SettingRow {
                     icon: "tune"
-                    label: Windows.klassy ? "Klassy settings" : "Window decorations"
-                    sub: "Button shapes, icons, title bar spacing and shadows"
+                    label: "More decoration settings"
+                    sub: "Shadows, outlines and per-app exceptions"
                     Button { label: "Open"; icon: "open_in_new"; filled: false; onClicked: Windows.openDecorationSettings() }
                 }
             }

@@ -9,7 +9,7 @@ regeneration:
     {"seed": "#..", "source": "image|color", "swatches": ["#..", ...],
      "dark": {"primary": "#..", ...}, "light": {...}}
 
-Uses python-materialyoucolor (the same library kde-material-you-colors uses), so the
+Uses python-materialyoucolor (Google's Material Color Utilities, ported to Python), so the
 shell and your KDE apps get identical colours from the same seed.
 """
 import argparse

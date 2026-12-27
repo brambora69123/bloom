@@ -18,7 +18,8 @@ Singleton {
             icon: e.icon,
             genericName: e.genericName || "",
             comment: e.comment || "",
-            keywords: Array.from(e.keywords || [])
+            keywords: Array.from(e.keywords || []),
+            categories: Array.from(e.categories || [])
         } : null;
     }
     function launch(app) {

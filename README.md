@@ -35,7 +35,7 @@ Settings app; settings are stored in `~/.config/bloom/settings.json`.
 | `modules/` | Bar, quick settings, launcher, dock, settings app, wallpaper, notification pop-ups |
 | `scripts/bridge.py` + `kwin-bridge.js` | KWin windows/desktops, shortcuts, brightness, Do not disturb |
 | `scripts/colors.py` | Material colour scheme from the wallpaper (python-materialyoucolor) |
-| `scripts/sync-apps.py` | Keeps kde-material-you-colors (your KDE apps) on the same colours |
+| `scripts/kde-colors.py` | KDE colour scheme from Bloom's colours, so KDE and GTK apps match |
 | `scripts/session.py` | Switches the desktop between Bloom and Plasma |
 
 ## Notes
