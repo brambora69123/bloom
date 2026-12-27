@@ -12,6 +12,7 @@ Singleton {
     property bool clipOpen: false
     property var trayMenu: null          // { item, x } while a tray menu is open
     property bool settingsOpen: false
+    property int settingsPage: 0         // 0 style, 1 motion, 2 panels, 3 windows, 4 about
     property bool powerOpen: false
     property string powerFocus: ""
     property bool caffeine: false
@@ -45,8 +46,10 @@ Singleton {
             openPower("");
     }
     function closePopups() { only(""); }
-    function openSettings() {
+    function openSettings(page) {
         closePopups();
+        if (page !== undefined)
+            settingsPage = page;
         settingsOpen = true;
     }
     function toggle(name) {

@@ -6,12 +6,23 @@ panels, launcher, quick settings, dock and notifications.
 
 ## Run
 
-    ~/.config/quickshell/bloom/scripts/start.sh     # start or restart (daemonised)
-    qs -c bloom kill                                 # stop
+Bloom replaces plasmashell completely: it starts with your session (`bloom.service`), and
+Plasma's shell and polkit agent stay off. Switch either way in **Bloom Settings → About**, or:
 
-Shortcuts (rebindable in System Settings → Shortcuts → KWin): **Meta+Space** launcher,
-**Meta+N** quick settings, **Meta+Alt+S** settings. Everything else is configured in the
-Bloom Settings app; settings are stored in `~/.config/bloom/settings.json`.
+    scripts/session.py enable      # Bloom is the desktop (reversible)
+    scripts/session.py disable     # back to Plasma, exactly as it was
+    scripts/start.sh               # restart Bloom
+    journalctl --user -u bloom     # logs
+
+`enable` moves Meta+1–9, Meta+V and the volume/media keys from Plasma to Bloom, makes a Meta
+tap open Bloom's launcher and turns off Plasma's splash; `disable` restores the saved values
+(`~/.local/state/bloom/session.json`). If Bloom crashes 5 times within a minute, systemd runs
+`disable` so you're never left without a desktop.
+
+Shortcuts (rebindable in System Settings → Shortcuts → KWin): **Meta** / **Meta+Space** /
+**Alt+F1** launcher, **Meta+N** quick settings, **Meta+V** clipboard, **Meta+Esc** power,
+**Meta+1…9** dock apps, **Meta+Alt+S** settings. Everything else is configured in the Bloom
+Settings app; settings are stored in `~/.config/bloom/settings.json`.
 
 ## Layout
 
@@ -25,6 +36,7 @@ Bloom Settings app; settings are stored in `~/.config/bloom/settings.json`.
 | `scripts/bridge.py` + `kwin-bridge.js` | KWin windows/desktops, shortcuts, brightness, Do not disturb |
 | `scripts/colors.py` | Material colour scheme from the wallpaper (python-materialyoucolor) |
 | `scripts/sync-apps.py` | Keeps kde-material-you-colors (your KDE apps) on the same colours |
+| `scripts/session.py` | Switches the desktop between Bloom and Plasma |
 
 ## Notes
 

@@ -9,11 +9,12 @@ import qs.services
 FloatingWindow {
     id: win
 
-    property int page: 0
+    readonly property int page: Ui.settingsPage
     readonly property var pages: [
         { icon: "palette", label: "Wallpaper & style" },
         { icon: "animation", label: "Motion" },
         { icon: "dock_to_bottom", label: "Panels & dock" },
+        { icon: "select_window", label: "Windows" },
         { icon: "info", label: "About" }
     ]
 
@@ -110,7 +111,7 @@ FloatingWindow {
                     }
                     StateLayer {
                         radius: 26
-                        onClicked: win.page = navItem.index
+                        onClicked: Ui.settingsPage = navItem.index
                     }
                 }
             }
@@ -139,7 +140,7 @@ FloatingWindow {
                 x: 32
                 y: 28
                 width: flick.width - 64
-                sourceComponent: [stylePage, motionPage, panelsPage, aboutPage][win.page]
+                sourceComponent: [stylePage, motionPage, panelsPage, windowsPage, aboutPage][win.page]
                 onLoaded: flick.contentY = 0
                 // Each page slides in as you switch.
                 opacity: 0
@@ -639,6 +640,107 @@ FloatingWindow {
                         onClicked: Quickshell.execDetached(["systemsettings", "kcm_keys"])
                     }
                 }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- Windows
+    Component {
+        id: windowsPage
+        Column {
+            spacing: 6
+            H1 { text: "Windows" }
+
+            // Live preview of a window with the current corners.
+            Rectangle {
+                width: parent.width
+                height: 220
+                radius: 24
+                color: Theme.surfaceContainerHigh
+                clip: true
+                Rectangle {
+                    id: pw
+                    anchors.centerIn: parent
+                    width: 320
+                    height: 168
+                    radius: Windows.radius
+                    color: Theme.surfaceContainerHighest
+                    Behavior on radius { Anim { spec: Motion.spatialFast } }
+                    // title bar
+                    Row {
+                        x: pw.width - width - 14
+                        y: 12
+                        spacing: 12
+                        Repeater {
+                            model: ["remove", "crop_square", "close"]
+                            Icon { required property string modelData; icon: modelData; size: 16; color: Theme.fgSurfaceVariant }
+                        }
+                    }
+                    Txt { x: 16; y: 10; text: "Files"; font.pixelSize: 13; font.weight: Font.Medium }
+                    // window content: rounded with the frame when borders are off, square inside a border otherwise
+                    Rectangle {
+                        readonly property int border: Windows.roundedContent ? 0 : 5
+                        x: border
+                        y: 40
+                        width: pw.width - border * 2
+                        height: pw.height - y - border
+                        color: Theme.surfaceContainerLow
+                        bottomLeftRadius: Windows.roundedContent ? pw.radius : 0
+                        bottomRightRadius: bottomLeftRadius
+                        Behavior on x { Anim { spec: Motion.spatialFast } }
+                        Behavior on bottomLeftRadius { Anim { spec: Motion.spatialFast } }
+                        Column {
+                            x: 14
+                            y: 14
+                            spacing: 8
+                            Repeater {
+                                model: [0.7, 0.5, 0.6]
+                                Rectangle { required property real modelData; width: 200 * modelData; height: 10; radius: 5; color: Theme.alpha(Theme.fgSurfaceVariant, 0.25) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            H2 { text: "Corners" }
+            Card {
+                SettingRow {
+                    icon: "rounded_corner"
+                    label: "Rounded window content"
+                    sub: "Clip what's inside a window to its rounded corners, instead of a square inside a rounded frame. Turns off the thin window border; edges still resize."
+                    M3Switch { checked: Windows.roundedContent; onToggled: Windows.setRoundedContent(!Windows.roundedContent) }
+                }
+                Divider { visible: Windows.klassy }
+                SettingRow {
+                    visible: Windows.klassy
+                    icon: "crop_free"
+                    label: "Corner radius"
+                    sub: Windows.radius + " px"
+                    M3Slider {
+                        width: 260
+                        small: true
+                        value: Windows.radius / 24
+                        onMoved: v => Windows.setRadius(v * 24)
+                    }
+                }
+            }
+
+            H2 { text: "Title bars" }
+            Card {
+                SettingRow {
+                    icon: "tune"
+                    label: Windows.klassy ? "Klassy settings" : "Window decorations"
+                    sub: "Button shapes, icons, title bar spacing and shadows"
+                    Button { label: "Open"; icon: "open_in_new"; filled: false; onClicked: Windows.openDecorationSettings() }
+                }
+            }
+            Txt {
+                width: parent.width
+                topPadding: 10
+                wrapMode: Text.WordWrap
+                color: Theme.fgSurfaceVariant
+                font.pixelSize: 13
+                text: "Apps that draw their own title bar (Chromium, Electron apps like Discord) keep square corners; in Chromium-based browsers, turn on \u201cUse system title bar and borders\u201d to get Bloom's corners."
             }
         }
     }

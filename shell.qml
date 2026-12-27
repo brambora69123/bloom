@@ -125,6 +125,10 @@ ShellRoot {
         function launcher(): void { Ui.toggleLauncher(); }
         function quicksettings(): void { Ui.toggleQs(); }
         function settings(): void { Ui.toggle("settings"); }
+        // style | motion | panels | windows | about
+        function settingsPage(name: string): void {
+            Ui.openSettings(Math.max(0, ["style", "motion", "panels", "windows", "about"].indexOf(name)));
+        }
         function capture(path: string): void { screens.instances[0]?.capture(path); }
         function clipboard(): void { Ui.toggleClip(); }
         function notifications(): void { Ui.toggleCenter(); }
