@@ -12,6 +12,8 @@ Commands, in order:
     key A+B+...     press the evdev keycodes together, release in reverse (56+15 = Alt+Tab)
     down K / up K   hold or release one key (e.g. keep Alt held across commands)
     sleep S         wait S seconds
+    shell CMD       run a shell command and wait for it, keys and buttons still held
+                    (e.g. a screenshot while Alt+Tab is showing)
 
 It talks libei to KWin's org.kde.KWin.EIS.RemoteDesktop, so it only ever reaches the KWin
 it runs under. Run it inside the test session, never on your desktop.
@@ -158,6 +160,11 @@ def main(args):
             i += 2
         elif cmd in ("down", "up"):
             inp.key(int(args[i + 1]), cmd == "down")
+            i += 2
+        elif cmd == "shell":
+            import subprocess
+            subprocess.run(args[i + 1], shell=True)
+            inp.pump(0.05)
             i += 2
         elif cmd == "sleep":
             end = time.time() + float(args[i + 1])

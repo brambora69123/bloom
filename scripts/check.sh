@@ -9,6 +9,12 @@
 #                                          $BLOOM (this repo) and $SHOT (spectacle command) set;
 #                                          scripts/ei-input.py clicks and types in the session
 #
+# More knobs, as environment variables:
+#   CHECK_SETTINGS=file.json   use these Bloom settings instead of a copy of yours
+#   CHECK_PREPARE=prep.sh      run prep.sh inside the temporary home before KWin starts
+#                              (e.g. kwriteconfig6 for the test KWin); $BLOOM is set
+#   CHECK_TIME=40              seconds a --run script may take
+#
 # Bloom runs in a throwaway session: an invisible (virtual) KWin, its own D-Bus bus, and a
 # temporary home with copies of your settings and colours. So the check can't show a second
 # dock or bar, take over Bloom's D-Bus names, or rewrite your colour scheme.
@@ -17,8 +23,10 @@ tmp=$(mktemp -d /tmp/bloom-check.XXXXXX) || exit 2
 trap 'sleep 1; rm -rf "$tmp" 2>/dev/null' EXIT
 mkdir -p "$tmp/.config/bloom" "$tmp/.cache/bloom" "$tmp/.local/share" "$tmp/.local/state" "$tmp/run"
 chmod 700 "$tmp/run"
-cp "$HOME/.config/bloom/settings.json" "$tmp/.config/bloom/" 2>/dev/null
+cp "${CHECK_SETTINGS:-$HOME/.config/bloom/settings.json}" "$tmp/.config/bloom/settings.json" 2>/dev/null ||
+    echo '{}' > "$tmp/.config/bloom/settings.json"   # a fresh install: Bloom's defaults
 cp "$HOME/.cache/bloom/colors.json" "$tmp/.cache/bloom/" 2>/dev/null
+time=${CHECK_TIME:-40}
 
 # KWin takes a virtual screen's scale from its saved display config, not from --scale.
 scale=${CHECK_SCALE:-1}
@@ -38,9 +46,9 @@ if [ -n "$test" ]; then
 #!/bin/sh
 export BLOOM="$dir"
 export SHOT="spectacle -b -n -f -o"
-timeout 45 qs -p "$dir" &
+timeout $((time + 5)) qs -p "$dir" &
 sleep 4
-timeout 40 sh "$test"
+timeout $time sh "$test"
 kill %1
 wait
 EOF
@@ -62,9 +70,14 @@ EOF
 fi
 chmod +x "$tmp/inner.sh"
 
+if [ -n "$CHECK_PREPARE" ]; then
+    HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share" \
+    XDG_STATE_HOME="$tmp/.local/state" BLOOM="$dir" sh "$CHECK_PREPARE"
+fi
+
 HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share" \
 XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
-    timeout 60 dbus-run-session -- kwin_wayland --virtual --width $((1920 * scale)) --height $((1080 * scale)) \
+    timeout $((time + 20)) dbus-run-session -- kwin_wayland --virtual --width $((1920 * scale)) --height $((1080 * scale)) \
     --socket bloom-check \
     --no-lockscreen --exit-with-session "$tmp/inner.sh" >"$tmp/log" 2>&1
 

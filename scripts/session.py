@@ -12,8 +12,8 @@ Everything `enable` changes is reversible and recorded in ~/.local/state/bloom/s
   * global shortcuts that plasmashell/kmix/mediacontrol own (Meta+1…9, Meta+V, volume and media
     keys) are moved to Bloom's actions; their previous keys are saved and restored on `disable`
   * kwinrc: a tap on Meta opens Bloom's launcher
-  * the look: Bloom's colours for apps (kde-colors.py), Bloom's icon and cursor themes, Breeze
-    window decorations with rounded content, no splash screen. `disable` applies a clean Breeze
+  * the look: Bloom's colours for apps (kde-colors.py), Bloom's icon and cursor themes, Bloom's
+    window decoration (if built; Breeze otherwise), no splash screen. `disable` applies a clean Breeze
     Dark instead, so Plasma always comes back as stock Plasma.
   * Bloom's window motion (effect/), lock screen (lockscreen/, as the dev.bloom.shell package)
     and Alt+Tab (switcher/): KDE's previous effect, switcher and shell package settings are
@@ -324,6 +324,7 @@ LOCK_DIR = os.path.join(DATA, "plasma/shells", LOCK_SHELL)
 # lock screen reads it while Bloom is the desktop (plasmashell is masked); it is put back
 # before plasmashell starts again.
 PART_KEYS = [("kwinrc", "TabBox", "LayoutName"), ("kwinrc", "TabBoxAlternative", "LayoutName"),
+             ("kwinrc", "TabBox", "HighlightWindows"), ("kwinrc", "TabBoxAlternative", "HighlightWindows"),
              ("plasmashellrc", "Shell", "ShellPackage")]
 
 
@@ -350,6 +351,10 @@ def bloom_parts(state):
     for group in ("TabBox", "TabBoxAlternative"):
         kconfig_write("kwinrc", group, "LayoutName",
                       SWITCHER if use_switcher else saved.get(f"kwinrc/{group}/LayoutName"))
+        # KWin's "highlight selected window" fades every other surface out, Bloom's wallpaper,
+        # bar and dock included, leaving a black screen; Bloom's previews show the window anyway.
+        kconfig_write("kwinrc", group, "HighlightWindows",
+                      "false" if use_switcher else saved.get(f"kwinrc/{group}/HighlightWindows"))
     use_lock = s.get("bloomLockScreen", True)
     if use_lock:
         install_lockscreen(s.get("dark", True))

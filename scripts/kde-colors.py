@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 
 from materialyoucolor.blend import Blend
 from materialyoucolor.hct import Hct
@@ -138,6 +139,21 @@ def write_palette(c, dark):
     os.replace(path + ".tmp", path)
 
 
+def load_colors():
+    """Bloom's colours; before Bloom has made any (a fresh install), its default seed colour's."""
+    try:
+        with open(COLORS) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "colors.json")
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "colors.py"),
+                            "--color", "#7171ac", "--out", out], capture_output=True, check=True)
+            with open(out) as f:
+                return json.load(f)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--light", action="store_true")
@@ -145,8 +161,7 @@ def main():
     ap.add_argument("--palette-only", action="store_true", help="only refresh the lock screen's colours")
     args = ap.parse_args()
 
-    with open(COLORS) as f:
-        data = json.load(f)
+    data = load_colors()
     dark = not args.light
     c = dict(data["dark" if dark else "light"])
     seed = data.get("seed") or c["primary"]
