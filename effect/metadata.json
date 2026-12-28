@@ -10,7 +10,7 @@
         "Description": "Material 3 Expressive window motion: windows spring open, shrink away when closed and minimise into Bloom's dock",
         "EnabledByDefault": false,
         "Id": "bloom_windows",
-        "License": "GPL",
+        "License": "GPL-3.0-or-later",
         "Name": "Bloom window motion"
     },
     "X-KDE-Ordering": 60,

@@ -8,7 +8,7 @@
         ],
         "Description": "Bloom's Alt+Tab: rounded window previews with Bloom's app icons, in Material 3 Expressive",
         "Id": "bloom",
-        "License": "GPL",
+        "License": "GPL-3.0-or-later",
         "Name": "Bloom"
     },
     "X-Plasma-API": "declarativeappletscript"

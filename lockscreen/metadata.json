@@ -8,7 +8,7 @@
         ],
         "Description": "Bloom's lock screen. Bloom itself runs on Quickshell; this package only gives KDE's screen locker the Bloom look.",
         "Id": "dev.bloom.shell",
-        "License": "GPL",
+        "License": "GPL-3.0-or-later",
         "Name": "Bloom"
     },
     "X-Plasma-APIVersion": "2"
