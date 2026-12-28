@@ -15,6 +15,7 @@ import QtQuick.Effects
 import org.kde.plasma.workspace.components as PW
 import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
 import "Palette.js" as P
+import "Strings.js" as I18n   // Bloom's translations (scripts/i18n.py writes it)
 
 Item {
     id: root
@@ -106,7 +107,7 @@ Item {
                 return;
             root.busy = false;
             field.text = "";
-            root.say("Wrong password");
+            root.say(I18n.tr("Wrong password"));
             shake.restart();
             authenticator.startAuthenticating();
         }
@@ -262,7 +263,7 @@ Item {
         Item { width: 1; height: 26 }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.now.toLocaleDateString(Qt.locale("en_GB"), "dddd d MMMM")
+            text: root.now.toLocaleDateString(I18n.locale(), I18n.tr("dddd d MMMM", "Qt date format: weekday, day, month (e.g. Monday 28 December)"))
             font.family: root.font
             font.pixelSize: 26
             font.weight: Font.Medium
@@ -401,7 +402,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: field.text.length === 0
-                        text: root.busy ? "Checking…" : "Password"
+                        text: root.busy ? I18n.tr("Checking…") : I18n.tr("Password")
                         font.family: root.font
                         font.pixelSize: 18
                         color: root.fgSurfaceVariant
@@ -412,7 +413,7 @@ Item {
                     anchors.leftMargin: 26
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.noPassword
-                    text: "Press Enter to unlock"
+                    text: I18n.tr("Press Enter to unlock")
                     font.family: root.font
                     font.pixelSize: 18
                     color: root.fgSurfaceVariant
@@ -468,7 +469,7 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 height: 22
-                text: root.message || (capsLock.locked ? "Caps Lock is on" : "")
+                text: root.message || (capsLock.locked ? I18n.tr("Caps Lock is on") : "")
                 font.family: root.font
                 font.pixelSize: 15
                 font.weight: Font.Medium

@@ -55,12 +55,17 @@ Item {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 wdth: root.label.length > 11 ? 82 : 100
+                // Long labels (German, Japanese…) shrink a little before they're cut short.
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 11
                 color: root.on ? Theme.fgPrimary : Theme.fgSurface
             }
             Txt {
                 width: parent.width
                 text: root.sub
                 font.pixelSize: 12
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 10
                 color: root.on ? Theme.alpha(Theme.fgPrimary, 0.8) : Theme.fgSurfaceVariant
                 visible: text.length > 0
             }

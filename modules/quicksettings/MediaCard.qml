@@ -54,7 +54,7 @@ Rectangle {
         spacing: 2
         Txt {
             width: parent.width
-            text: root.p?.trackTitle || root.p?.identity || "Nothing playing"
+            text: root.p?.trackTitle || root.p?.identity || I18n.tr("Nothing playing")
             font.pixelSize: 15
             font.weight: Font.DemiBold
         }

@@ -28,6 +28,8 @@ Singleton {
         JsonAdapter {
             id: adapter
 
+            property string language: ""               // UI language (i18n/languages.json); "" = the system's
+
             // Appearance
             property bool dark: true
             property string colorSource: "wallpaper"   // "wallpaper" | "custom"

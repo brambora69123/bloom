@@ -76,7 +76,7 @@ PanelWindow {
 
     readonly property real value: kind === "volume" ? (Audio.muted ? 0 : Audio.volume) : kind === "brightness" ? Bridge.brightness : kind === "mic" ? (Audio.micMuted ? 0 : 1) : 0
     readonly property string icon: kind === "volume" ? Audio.icon : kind === "brightness" ? "brightness_6" : kind === "mic" ? (Audio.micMuted ? "mic_off" : "mic") : "keyboard"
-    readonly property string text: kind === "layout" ? (Bridge.layout?.name || Bridge.layout?.short || "") : kind === "mic" ? (Audio.micMuted ? "Microphone muted" : "Microphone on") : Math.round(value * 100) + "%"
+    readonly property string text: kind === "layout" ? (Bridge.layout?.name || Bridge.layout?.short || "") : kind === "mic" ? (Audio.micMuted ? I18n.tr("Microphone muted") : I18n.tr("Microphone on")) : Math.round(value * 100) + "%"
 
     Pill {
         id: card

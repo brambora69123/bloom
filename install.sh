@@ -54,6 +54,8 @@ CHECKS=(
     "Colloid icons|icons|Colloid|colloid-icon-theme|no"
     "Spectacle (screenshots in scripts/check.sh)|cmd|spectacle|spectacle|no"
     "Konsole (apps that run in a terminal)|cmd|konsole|konsole|no"
+    "Noto Sans CJK (Bloom in Chinese, Japanese, Korean)|font|Noto Sans CJK SC|noto-fonts-cjk|no"
+    "Noto Sans (Bloom in Hindi and other scripts)|font|Noto Sans Devanagari|noto-fonts|no"
 )
 
 have() {   # kind probe
@@ -177,7 +179,8 @@ enable() {
 uninstall() {
     python3 "$HERE/scripts/session.py" disable
     local data="${XDG_DATA_HOME:-$HOME/.local/share}"
-    rm -f "$data/kwin/effects/bloom_windows" "$data/kwin/tabbox/bloom"
+    rm -f "$data/kwin/effects/bloom_windows"
+    rm -rf "$data/kwin/tabbox/bloom"
     rm -rf "$data/plasma/shells/dev.bloom.shell" "${XDG_CACHE_HOME:-$HOME/.cache}/bloom"
     [ -L "$TARGET" ] && rm -f "$TARGET"
     echo "Bloom is off. Your settings are still in ~/.config/bloom (delete it to forget them)."

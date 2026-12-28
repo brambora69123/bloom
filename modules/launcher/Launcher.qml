@@ -13,14 +13,15 @@ FocusScope {
     readonly property int columns: 6
     readonly property var settingsEntry: ({
             id: "bloom-settings",
-            name: "Bloom Settings",
+            name: I18n.tr("Bloom Settings"),
             icon: "preferences-desktop-theme",
             bloom: true
         })
     readonly property var results: {
         const q = input.text.trim().toLowerCase();
         const r = Apps.search(q);
-        return q && ("bloom settings appearance wallpaper theme".indexOf(q) >= 0) ? [settingsEntry].concat(r) : r;
+        const words = ("bloom settings appearance wallpaper theme " + I18n.tr("Bloom Settings") + " " + I18n.tr("appearance wallpaper theme", "search words that find Bloom Settings in the launcher, lowercase")).toLowerCase();
+        return q && words.indexOf(q) >= 0 ? [settingsEntry].concat(r) : r;
     }
 
     implicitHeight: col.implicitHeight
@@ -95,7 +96,7 @@ FocusScope {
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: input.text.length === 0
-                    text: "Search apps"
+                    text: I18n.tr("Search apps")
                     font.pixelSize: 16
                     color: Theme.fgSurfaceVariant
                 }
@@ -109,7 +110,7 @@ FocusScope {
                 x: 6
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 3
-                text: input.text ? root.results.length + (root.results.length === 1 ? " result" : " results") : "All apps"
+                text: input.text ? I18n.trn("%n result", "%n results", root.results.length) : I18n.tr("All apps")
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
             }
@@ -118,7 +119,7 @@ FocusScope {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 3
-                text: "Right-click for options"
+                text: I18n.tr("Right-click for options")
                 font.pixelSize: 12
                 color: Theme.fgSurfaceVariant
             }
@@ -234,7 +235,7 @@ FocusScope {
             height: 60
             visible: root.results.length === 0
             horizontalAlignment: Text.AlignHCenter
-            text: "No apps match “" + input.text + "”"
+            text: I18n.tr("No apps match “%1”").arg(input.text)
             color: Theme.fgSurfaceVariant
             font.pixelSize: 14
         }

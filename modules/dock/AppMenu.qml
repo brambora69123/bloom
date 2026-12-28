@@ -58,7 +58,7 @@ Column {
         for (const a of actions)
             r.push({ act: "action", arg: a.id, icon: actionIcon(a), text: a.name });
         if (windows.length > 0 && installed && !actions.some(a => /window/i.test(a.id + " " + a.name)))
-            r.push({ act: "new", icon: "open_in_new", text: "New window" });
+            r.push({ act: "new", icon: "open_in_new", text: I18n.tr("New window") });
         if (windows.length > 1) {
             if (r.length)
                 r.push({ act: "sep" });
@@ -70,11 +70,11 @@ Column {
         if (!installed && windows.length === 0)
             return r;
         if (installed)
-            r.push({ act: "pin", icon: pinned ? "keep_off" : "keep", text: pinned ? "Unpin from dock" : "Pin to dock" });
+            r.push({ act: "pin", icon: pinned ? "keep_off" : "keep", text: pinned ? I18n.tr("Unpin from dock") : I18n.tr("Pin to dock") });
         if (windows.length === 1)
-            r.push({ act: "close", icon: "close", text: "Close window" });
+            r.push({ act: "close", icon: "close", text: I18n.tr("Close window") });
         else if (windows.length > 1)
-            r.push({ act: "closeAll", icon: "close", text: "Close all " + windows.length + " windows" });
+            r.push({ act: "closeAll", icon: "close", text: I18n.trn("Close %n window", "Close all %n windows", windows.length) });
         return r;
     }
 

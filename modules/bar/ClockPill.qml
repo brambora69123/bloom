@@ -20,7 +20,7 @@ Pill {
         anchors.centerIn: parent
         spacing: 10
         Txt {
-            text: Qt.formatDateTime(clock.date, Config.s.clock24h ? "HH:mm" : "h:mm AP")
+            text: I18n.date(clock.date, Config.s.clock24h ? "HH:mm" : "h:mm AP")
             font.pixelSize: 17
             font.weight: Font.Bold
             font.features: ({ "tnum": 1 })
@@ -28,7 +28,7 @@ Pill {
             rond: 100
         }
         Txt {
-            text: Qt.formatDateTime(clock.date, "ddd d MMM")
+            text: I18n.date(clock.date, I18n.tr("ddd d MMM", "Qt date format of the bar's clock: short weekday, day, short month (e.g. Mon 28 Dec)"))
             font.pixelSize: 13
             font.weight: Font.Medium
             color: Theme.fgSurfaceVariant

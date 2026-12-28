@@ -26,13 +26,13 @@ Column {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             Txt {
-                text: Qt.formatDateTime(clock.date, "dddd")
+                text: I18n.date(clock.date, "dddd")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Theme.primary
             }
             Txt {
-                text: Qt.formatDateTime(clock.date, "d MMMM")
+                text: I18n.date(clock.date, I18n.tr("d MMMM", "Qt date format: day and month (e.g. 28 December)"))
                 font.pixelSize: 30
                 font.weight: Font.Bold
                 wdth: 118
@@ -73,7 +73,7 @@ Column {
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: Qt.formatDate(root.month, "MMMM yyyy")
+                text: I18n.tr("%1 %2", "calendar heading: %1 is the month's name (standalone form), %2 the year").arg(I18n.locale.standaloneMonthName(root.month.getMonth())).arg(root.month.getFullYear())
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 bottomPadding: 6
@@ -85,7 +85,7 @@ Column {
                         required property int index
                         width: cal.width / 7
                         horizontalAlignment: Text.AlignHCenter
-                        text: Qt.locale().dayName((index + 1) % 7, Locale.NarrowFormat)
+                        text: I18n.locale.dayName((index + 1) % 7, Locale.NarrowFormat)
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                         color: Theme.fgSurfaceVariant
@@ -134,7 +134,7 @@ Column {
         height: 36
         Txt {
             anchors.verticalCenter: parent.verticalCenter
-            text: "Notifications"
+            text: I18n.tr("Notifications")
             font.pixelSize: 16
             font.weight: Font.DemiBold
         }
@@ -164,7 +164,7 @@ Column {
                 Txt {
                     id: clearText
                     anchors.centerIn: parent
-                    text: "Clear all"
+                    text: I18n.tr("Clear all")
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     color: Theme.fgSecondaryContainer
@@ -324,7 +324,7 @@ Column {
             }
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Notifs.active ? "You're all caught up" : "Plasma is handling notifications while it runs"
+                text: Notifs.active ? I18n.tr("You're all caught up") : I18n.tr("Plasma is handling notifications while it runs")
                 font.pixelSize: 13
                 color: Theme.fgSurfaceVariant
             }

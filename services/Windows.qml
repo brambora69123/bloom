@@ -76,7 +76,8 @@ Singleton {
         }
     }
     // Lock screen and Alt+Tab, the same way.
-    readonly property string partsKey: [Config.s.bloomSwitcher, Config.s.bloomLockScreen].join("|")
+    // The lock screen and Alt+Tab get their strings from session.py, so a language change counts too.
+    readonly property string partsKey: [Config.s.bloomSwitcher, Config.s.bloomLockScreen, Config.s.language].join("|")
     onPartsKeyChanged: if (Config.loaded) partsSync.restart()
     Timer {
         id: partsSync
@@ -109,7 +110,7 @@ Singleton {
         stdout: StdioCollector { id: buildOut }
         onExited: code => {
             root.rebuilding = false;
-            root.rebuildError = code === 0 ? "" : (buildOut.text.trim().split("\n").slice(-3).join("\n") || "Build failed");
+            root.rebuildError = code === 0 ? "" : (buildOut.text.trim().split("\n").slice(-3).join("\n") || I18n.tr("Build failed"));
             root.refresh();
         }
     }

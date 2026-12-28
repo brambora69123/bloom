@@ -15,11 +15,11 @@ PanelWindow {
     screen: modelData
 
     readonly property var actions: [
-        { id: "lock", icon: "lock", label: "Lock", shape: "squircle", confirm: false, cmd: ["loginctl", "lock-session"] },
-        { id: "sleep", icon: "bedtime", label: "Sleep", shape: "cookie9", confirm: false, cmd: ["systemctl", "suspend"] },
-        { id: "logout", icon: "logout", label: "Log out", shape: "clover4", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logout"] },
-        { id: "reboot", icon: "restart_alt", label: "Restart", shape: "sunny", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logoutAndReboot"] },
-        { id: "shutdown", icon: "power_settings_new", label: "Shut down", shape: "circle", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logoutAndShutdown"] }
+        { id: "lock", icon: "lock", label: I18n.tr("Lock"), shape: "squircle", confirm: false, cmd: ["loginctl", "lock-session"] },
+        { id: "sleep", icon: "bedtime", label: I18n.tr("Sleep"), shape: "cookie9", confirm: false, cmd: ["systemctl", "suspend"] },
+        { id: "logout", icon: "logout", label: I18n.tr("Log out"), shape: "clover4", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logout"] },
+        { id: "reboot", icon: "restart_alt", label: I18n.tr("Restart"), shape: "sunny", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logoutAndReboot"] },
+        { id: "shutdown", icon: "power_settings_new", label: I18n.tr("Shut down"), shape: "circle", confirm: true, cmd: ["qdbus6", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown.logoutAndShutdown"] }
     ]
     property int focusIndex: 0
     property var pending: null          // action counting down
@@ -112,7 +112,7 @@ PanelWindow {
 
             Txt {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: win.pending ? win.pending.label + " in " + win.countdown + "…" : "See you soon"
+                text: win.pending ? I18n.tr("%1 in %2…", "power menu countdown: %1 is the action (Restart, Shut down…), %2 the seconds left").arg(win.pending.label).arg(win.countdown) : I18n.tr("See you soon")
                 font.pixelSize: 34
                 font.weight: Font.DemiBold
                 wdth: 118
@@ -166,7 +166,7 @@ PanelWindow {
                         }
                         Txt {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: act.pendingThis ? "Cancel" : act.modelData.label
+                            text: act.pendingThis ? I18n.tr("Cancel") : act.modelData.label
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
                             color: "white"

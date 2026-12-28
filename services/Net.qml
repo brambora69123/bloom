@@ -15,8 +15,8 @@ Singleton {
     property bool wifiEnabled: false
 
     readonly property string icon: !connected ? (hasWifi && !wifiEnabled ? "wifi_off" : "signal_disconnected") : kind === "wifi" ? "wifi" : "lan"
-    readonly property string label: kind === "wifi" ? "Wi-Fi" : kind === "ethernet" ? "Ethernet" : hasWifi ? "Wi-Fi" : "Network"
-    readonly property string status: connected ? (kind === "wifi" ? name : "Connected") : hasWifi && !wifiEnabled ? "Off" : "Disconnected"
+    readonly property string label: kind === "wifi" ? I18n.tr("Wi-Fi") : kind === "ethernet" ? I18n.tr("Ethernet") : hasWifi ? I18n.tr("Wi-Fi") : I18n.tr("Network")
+    readonly property string status: connected ? (kind === "wifi" ? name : I18n.tr("Connected")) : hasWifi && !wifiEnabled ? I18n.tr("Off") : I18n.tr("Disconnected")
 
     function toggle() {
         if (hasWifi)

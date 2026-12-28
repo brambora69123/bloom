@@ -24,6 +24,7 @@ Floating islands for a bar, a springy dock, shapes that morph under your cursor,
 - **Lock screen and Alt+Tab** in Bloom's style, while KDE still checks your password and switches windows.
 - **Window decoration.** Title bars with app icons, round buttons that morph on hover, and rounded window content, in a comfortable or compact height. GTK apps and Chromium browsers in their GTK mode, which draw their own title bars, get Bloom's window buttons too.
 - **No config files.** Wallpaper, colours, motion, dock, windows and session are all set in the **Bloom Settings** app.
+- **20 languages.** Bloom follows your system's language, or pick another in Settings → About: English, Čeština, Deutsch, Español, Français, Bahasa Indonesia, Italiano, Nederlands, Polski, Português (Brasil), Svenska, Türkçe, Tiếng Việt, Русский, Українська, हिन्दी, 日本語, 한국어, 简体中文 and 繁體中文. Dates and plurals follow the language too.
 - **Just a shell.** KWin keeps managing your windows, so there's no tiling window manager to learn: Bloom is one Quickshell process and a small Python helper.
 - **Fully reversible.** One click (or one command) gives you stock Plasma back, with your shortcuts and KWin settings restored.
 
@@ -134,6 +135,7 @@ Bloom is a [Quickshell](https://quickshell.org) configuration (QML) plus a few h
 | `switcher/` | Alt+Tab: a KWin window-switcher layout (`bloom`) with live previews |
 | `decoration/` | Window decoration: a KDecoration3 plugin in C++, packaged as `bloom-decoration`. KDecoration has no stable ABI, so a pacman hook disables the plugin when Plasma updates and Settings → Windows offers a one-click rebuild |
 | `assets/` | Brand logos for app icons ([Simple Icons](https://simpleicons.org), CC0) and `BloomSymbols.ttf`, a merged-outline subset of Material Symbols |
+| `i18n/`, `services/I18n.qml` | Translations: one JSON catalogue per language, made from `i18n/template.json`; see [`i18n/README.md`](i18n/README.md) to fix or add a language |
 
 Apps launched from the dock or launcher run in their own systemd scopes (`app.slice`), as Plasma does it, so restarting Bloom never closes them.
 

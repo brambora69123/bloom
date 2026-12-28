@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
+import "Strings.js" as I18n   // Bloom's translations (scripts/i18n.py writes it)
 
 // The switcher panel: a row of rounded window previews, each with Bloom's app icon and the
 // window title. The selected one sits on a primary-coloured shape that morphs and springs as
@@ -232,7 +233,7 @@ FocusScope {
         Text {
             anchors.centerIn: parent
             visible: list.count === 0
-            text: "No open windows"
+            text: I18n.tr("No open windows")
             font.family: "Google Sans Flex"
             font.pixelSize: 16
             color: root.fgSurfaceVariant

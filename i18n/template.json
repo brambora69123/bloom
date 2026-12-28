@@ -1,0 +1,937 @@
+{
+ "ddd d MMM": {
+  "note": "Qt date format of the bar's clock: short weekday, day, short month (e.g. Mon 28 Dec)",
+  "where": [
+   "modules/bar/ClockPill.qml",
+   "services/I18n.qml"
+  ]
+ },
+ "Search clipboard history": {
+  "where": [
+   "modules/clipboard/ClipboardPanel.qml"
+  ]
+ },
+ "Image · %1": {
+  "note": "a copied image; %1 is its size",
+  "where": [
+   "modules/clipboard/ClipboardPanel.qml"
+  ]
+ },
+ "Nothing matches": {
+  "where": [
+   "modules/clipboard/ClipboardPanel.qml"
+  ]
+ },
+ "Copy something and it shows up here": {
+  "where": [
+   "modules/clipboard/ClipboardPanel.qml"
+  ]
+ },
+ "Close %n window|Close all %n windows": {
+  "plural": true,
+  "where": [
+   "modules/dock/AppMenu.qml"
+  ]
+ },
+ "New window": {
+  "where": [
+   "modules/dock/AppMenu.qml"
+  ]
+ },
+ "Unpin from dock": {
+  "where": [
+   "modules/dock/AppMenu.qml"
+  ]
+ },
+ "Pin to dock": {
+  "where": [
+   "modules/dock/AppMenu.qml"
+  ]
+ },
+ "Close window": {
+  "where": [
+   "modules/dock/AppMenu.qml"
+  ]
+ },
+ "%n result|%n results": {
+  "plural": true,
+  "where": [
+   "modules/launcher/Launcher.qml",
+   "services/I18n.qml"
+  ]
+ },
+ "Bloom Settings": {
+  "where": [
+   "modules/launcher/Launcher.qml",
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "appearance wallpaper theme": {
+  "note": "search words that find Bloom Settings in the launcher, lowercase",
+  "where": [
+   "modules/launcher/Launcher.qml"
+  ]
+ },
+ "Search apps": {
+  "where": [
+   "modules/launcher/Launcher.qml"
+  ]
+ },
+ "All apps": {
+  "where": [
+   "modules/launcher/Launcher.qml"
+  ]
+ },
+ "Right-click for options": {
+  "where": [
+   "modules/launcher/Launcher.qml"
+  ]
+ },
+ "No apps match “%1”": {
+  "where": [
+   "modules/launcher/Launcher.qml"
+  ]
+ },
+ "d MMMM": {
+  "note": "Qt date format: day and month (e.g. 28 December)",
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "%1 %2": {
+  "note": "calendar heading: %1 is the month's name (standalone form), %2 the year",
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "Notifications": {
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "Clear all": {
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "You're all caught up": {
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "Plasma is handling notifications while it runs": {
+  "where": [
+   "modules/notifications/Center.qml"
+  ]
+ },
+ "Microphone muted": {
+  "where": [
+   "modules/osd/Osd.qml"
+  ]
+ },
+ "Microphone on": {
+  "where": [
+   "modules/osd/Osd.qml"
+  ]
+ },
+ "Authentication required": {
+  "where": [
+   "modules/polkit/PolkitDialog.qml"
+  ]
+ },
+ "Password": {
+  "where": [
+   "modules/polkit/PolkitDialog.qml",
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "That didn't work. Try again.": {
+  "where": [
+   "modules/polkit/PolkitDialog.qml"
+  ]
+ },
+ "Cancel": {
+  "where": [
+   "modules/polkit/PolkitDialog.qml",
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Authenticate": {
+  "where": [
+   "modules/polkit/PolkitDialog.qml"
+  ]
+ },
+ "Lock": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Sleep": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Log out": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Restart": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Shut down": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "%1 in %2…": {
+  "note": "power menu countdown: %1 is the action (Restart, Shut down…), %2 the seconds left",
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "See you soon": {
+  "where": [
+   "modules/power/PowerMenu.qml"
+  ]
+ },
+ "Nothing playing": {
+  "where": [
+   "modules/quicksettings/MediaCard.qml"
+  ]
+ },
+ "Good night": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Good morning": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Good afternoon": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Good evening": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "dddd d MMMM": {
+  "note": "Qt date format: weekday, day, month (e.g. Monday 28 December)",
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "Bluetooth": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Dark theme": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "On": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "modules/settings/SettingsWindow.qml",
+   "services/Bt.qml"
+  ]
+ },
+ "Off": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "services/Bt.qml",
+   "services/Net.qml"
+  ]
+ },
+ "Do not disturb": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Caffeine": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Keeping awake": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Microphone": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Muted": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Available": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml"
+  ]
+ },
+ "Wallpaper": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Wallpaper & style": {
+  "where": [
+   "modules/quicksettings/QuickSettings.qml",
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "%n window|%n windows": {
+  "plural": true,
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Motion": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Panels & dock": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Windows": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "About": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Settings": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Colours": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "From wallpaper": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Custom": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Style": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Tonal": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Vibrant": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Expressive": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Neutral": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Appearance": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Easier on the eyes at night": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Themed app icons": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Tint app icons with your colours": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Match KDE apps": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Give Dolphin, Konsole, System Settings and GTK apps Bloom's colours": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Frosted panels": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Blur the wallpaper behind panels": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom animates with physical springs. Pick how lively they feel.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Feel": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Animation feel": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Smooth, no bounce": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "A hint of spring": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Playful overshoot, the Material Expressive default": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Calm": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Balanced": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Animation speed": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Scrolling": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Scroll speed": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "How far one notch of the mouse wheel scrolls Bloom's lists · %1×": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bar": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "24-hour clock": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Dock": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Show the dock": {
+  "where": [
+   "modules/settings/SettingsWindow.qml",
+   "services/I18n.qml"
+  ]
+ },
+ "Always there; windows stop above it.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Slides away when a window needs the room. Point at the bottom edge to bring it back.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Hidden until you point at the bottom edge of the screen.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Always": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Dodge windows": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Auto-hide": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Pinned apps": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Pin more apps from their right-click menu in the launcher or the dock, and drag icons in the dock to reorder them.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Shortcuts": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Open the launcher": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Open quick settings": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Open Bloom settings": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Change shortcuts": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "They live in System Settings → Keyboard → Shortcuts → KWin": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Files": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Window animations": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Windows spring open, shrink away when closed and minimise into the dock. They follow Motion → Animation feel and speed.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Off: KDE's standard animations": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Wobbly windows": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Windows wobble like jelly while you move them": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Switching & locking": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom Alt+Tab": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Rounded live previews of your windows. Alt+Tab, Alt+Shift+Tab to go back, Alt+` for the current app's windows.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Off: KDE's window switcher": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom lock screen": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "A big clock over your blurred wallpaper; type to unlock. KDE still checks the password.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Off: KDE's lock screen": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Try the lock screen": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Shows it without locking anything. Unlock with your password as usual; it also closes by itself after two minutes.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Preview": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Title bars": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom title bars": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "On, but built for an older Plasma; rebuild soon": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Plasma was updated, so they're paused (KWin uses Breeze until then). Rebuilding takes about a minute and asks for your password.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Off; another window decoration is selected": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Rebuilding…": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Rebuild": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Turn on": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Title bar height": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "%1 px, for more room": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "%1 px": {
+  "where": [
+   "modules/settings/SettingsWindow.qml",
+   "services/I18n.qml"
+  ]
+ },
+ "Comfortable": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Compact": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Corner radius": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Rounded window content": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Clip what's inside a window to its rounded corners. Turns off the thin window border; edges still resize.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Other decorations": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Pick a different window decoration, or set per-app exceptions": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Open": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Apps that draw their own title bar keep it. GTK apps get Bloom's window buttons, and so do Chromium-based browsers using the GTK theme (their Settings → Appearance); “Use system title bar and borders” there gives them Bloom's whole title bar.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "A Material 3 Expressive shell for KDE Plasma": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Language": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom's own language. Apps use the one in System Settings → Language & Time.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "System (%1)": {
+  "note": "the language setting that follows the system; %1 is that language's name",
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Memory": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Shell": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Quickshell, drawing everything you see": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "KWin bridge": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Small helper for windows, brightness and Do not disturb": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Total": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Status": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Desktop session": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom is your desktop. Plasma's shell, panels and notifications are off; KWin still manages windows.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Plasma's shell is running alongside Bloom. Make Bloom your desktop to replace it completely.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Bloom is running, but it won't start by itself when you log in.": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Switching…": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Return to Plasma": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Make Bloom my desktop": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Connected": {
+  "where": [
+   "modules/settings/SettingsWindow.qml",
+   "services/Net.qml"
+  ]
+ },
+ "Connecting…": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Restart Bloom": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "Reloads the shell; your settings are kept": {
+  "where": [
+   "modules/settings/SettingsWindow.qml"
+  ]
+ },
+ "%n device|%n devices": {
+  "plural": true,
+  "where": [
+   "services/Bt.qml"
+  ]
+ },
+ "Unavailable": {
+  "where": [
+   "services/Bt.qml"
+  ]
+ },
+ "Wi-Fi": {
+  "where": [
+   "services/Net.qml"
+  ]
+ },
+ "Ethernet": {
+  "where": [
+   "services/Net.qml"
+  ]
+ },
+ "Network": {
+  "where": [
+   "services/Net.qml"
+  ]
+ },
+ "Disconnected": {
+  "where": [
+   "services/Net.qml"
+  ]
+ },
+ "now": {
+  "note": "how long ago a notification came: just now",
+  "where": [
+   "services/Notifs.qml"
+  ]
+ },
+ "%1 min": {
+  "note": "how long ago a notification came: %1 minutes (short)",
+  "where": [
+   "services/Notifs.qml"
+  ]
+ },
+ "Build failed": {
+  "where": [
+   "services/Windows.qml"
+  ]
+ },
+ "Wrong password": {
+  "where": [
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "Checking…": {
+  "where": [
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "Press Enter to unlock": {
+  "where": [
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "Caps Lock is on": {
+  "where": [
+   "lockscreen/contents/lockscreen/LockScreen.qml"
+  ]
+ },
+ "No open windows": {
+  "where": [
+   "switcher/contents/ui/Switcher.qml"
+  ]
+ },
+ "Bloom stopped": {
+  "where": [
+   "scripts/session.py"
+  ]
+ },
+ "Bloom kept crashing, so Plasma's desktop is back. Start Bloom again from its Settings when you're ready.": {
+  "where": [
+   "scripts/session.py"
+  ]
+ }
+}

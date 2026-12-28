@@ -67,13 +67,13 @@ Column {
             spacing: 1
             Txt {
                 readonly property int h: clock.date.getHours()
-                text: h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"
+                text: h < 5 ? I18n.tr("Good night") : h < 12 ? I18n.tr("Good morning") : h < 18 ? I18n.tr("Good afternoon") : I18n.tr("Good evening")
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
                 wdth: 108
             }
             Txt {
-                text: Qt.formatDateTime(clock.date, "dddd d MMMM")
+                text: I18n.date(clock.date, I18n.tr("dddd d MMMM", "Qt date format: weekday, day, month (e.g. Monday 28 December)"))
                 font.pixelSize: 12
                 color: Theme.fgSurfaceVariant
             }
@@ -112,7 +112,7 @@ Column {
         Tile {
             width: parent.cell
             icon: Bt.icon
-            label: "Bluetooth"
+            label: I18n.tr("Bluetooth")
             sub: Bt.status
             on: Bt.enabled
             onClicked: Bt.toggle()
@@ -121,32 +121,32 @@ Column {
         Tile {
             width: parent.cell
             icon: "dark_mode"
-            label: "Dark theme"
-            sub: Config.s.dark ? "On" : "Off"
+            label: I18n.tr("Dark theme")
+            sub: Config.s.dark ? I18n.tr("On") : I18n.tr("Off")
             on: Config.s.dark
             onClicked: Config.s.dark = !Config.s.dark
         }
         Tile {
             width: parent.cell
             icon: "do_not_disturb_on"
-            label: "Do not disturb"
-            sub: Config.s.dnd ? "On" : "Off"
+            label: I18n.tr("Do not disturb")
+            sub: Config.s.dnd ? I18n.tr("On") : I18n.tr("Off")
             on: Config.s.dnd
             onClicked: Bridge.setDnd(!Config.s.dnd)
         }
         Tile {
             width: parent.cell
             icon: "coffee"
-            label: "Caffeine"
-            sub: Ui.caffeine ? "Keeping awake" : "Off"
+            label: I18n.tr("Caffeine")
+            sub: Ui.caffeine ? I18n.tr("Keeping awake") : I18n.tr("Off")
             on: Ui.caffeine
             onClicked: Ui.caffeine = !Ui.caffeine
         }
         Tile {
             width: parent.cell
             icon: Audio.micMuted ? "mic_off" : "mic"
-            label: "Microphone"
-            sub: Audio.micMuted ? "Muted" : "Available"
+            label: I18n.tr("Microphone")
+            sub: Audio.micMuted ? I18n.tr("Muted") : I18n.tr("Available")
             on: !Audio.micMuted
             onClicked: Audio.toggleMic()
         }
@@ -187,7 +187,7 @@ Column {
             width: parent.width
             height: 26
             Txt {
-                text: "Wallpaper"
+                text: I18n.tr("Wallpaper")
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 color: Theme.fgSurfaceVariant
@@ -200,7 +200,7 @@ Column {
                 Txt {
                     id: more
                     anchors.centerIn: parent
-                    text: "Wallpaper & style"
+                    text: I18n.tr("Wallpaper & style")
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     color: Theme.primary

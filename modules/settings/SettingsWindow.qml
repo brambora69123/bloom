@@ -11,14 +11,14 @@ FloatingWindow {
 
     readonly property int page: Ui.settingsPage
     readonly property var pages: [
-        { icon: "palette", label: "Wallpaper & style" },
-        { icon: "animation", label: "Motion" },
-        { icon: "dock_to_bottom", label: "Panels & dock" },
-        { icon: "select_window", label: "Windows" },
-        { icon: "info", label: "About" }
+        { icon: "palette", label: I18n.tr("Wallpaper & style") },
+        { icon: "animation", label: I18n.tr("Motion") },
+        { icon: "dock_to_bottom", label: I18n.tr("Panels & dock") },
+        { icon: "select_window", label: I18n.tr("Windows") },
+        { icon: "info", label: I18n.tr("About") }
     ]
 
-    title: "Bloom Settings"
+    title: I18n.tr("Bloom Settings")
     implicitWidth: 1000
     implicitHeight: 720
     minimumSize: Qt.size(820, 560)
@@ -65,7 +65,7 @@ FloatingWindow {
                 }
             }
             Txt {
-                text: "Settings"
+                text: I18n.tr("Settings")
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
@@ -252,7 +252,7 @@ FloatingWindow {
         Column {
             spacing: 6
 
-            H1 { text: "Wallpaper & style" }
+            H1 { text: I18n.tr("Wallpaper & style") }
 
             // Preview: the current wallpaper with Bloom's panels drawn in the live colours.
             Row {
@@ -338,13 +338,13 @@ FloatingWindow {
                     width: parent.width - preview.width - 24
                     spacing: 12
                     Txt {
-                        text: "Colours"
+                        text: I18n.tr("Colours")
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                         color: Theme.primary
                     }
                     Segmented {
-                        options: [{ value: "wallpaper", label: "From wallpaper" }, { value: "custom", label: "Custom" }]
+                        options: [{ value: "wallpaper", label: I18n.tr("From wallpaper") }, { value: "custom", label: I18n.tr("Custom") }]
                         current: Config.s.colorSource
                         onSelected: v => Config.s.colorSource = v
                     }
@@ -388,21 +388,21 @@ FloatingWindow {
                         }
                     }
                     Txt {
-                        text: "Style"
+                        text: I18n.tr("Style")
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                         color: Theme.primary
                         topPadding: 6
                     }
                     Segmented {
-                        options: [{ value: "tonal_spot", label: "Tonal" }, { value: "vibrant", label: "Vibrant" }, { value: "expressive", label: "Expressive" }, { value: "neutral", label: "Neutral" }]
+                        options: [{ value: "tonal_spot", label: I18n.tr("Tonal") }, { value: "vibrant", label: I18n.tr("Vibrant") }, { value: "expressive", label: I18n.tr("Expressive") }, { value: "neutral", label: I18n.tr("Neutral") }]
                         current: Config.s.scheme
                         onSelected: v => Config.s.scheme = v
                     }
                 }
             }
 
-            H2 { text: "Wallpaper" }
+            H2 { text: I18n.tr("Wallpaper") }
             Flow {
                 id: grid
                 width: parent.width
@@ -468,33 +468,33 @@ FloatingWindow {
                 }
             }
 
-            H2 { text: "Appearance" }
+            H2 { text: I18n.tr("Appearance") }
             Card {
                 SettingRow {
                     icon: "dark_mode"
-                    label: "Dark theme"
-                    sub: "Easier on the eyes at night"
+                    label: I18n.tr("Dark theme")
+                    sub: I18n.tr("Easier on the eyes at night")
                     M3Switch { checked: Config.s.dark; onToggled: Config.s.dark = !Config.s.dark }
                 }
                 Divider {}
                 SettingRow {
                     icon: "apps"
-                    label: "Themed app icons"
-                    sub: "Tint app icons with your colours"
+                    label: I18n.tr("Themed app icons")
+                    sub: I18n.tr("Tint app icons with your colours")
                     M3Switch { checked: Config.s.themedIcons; onToggled: Config.s.themedIcons = !Config.s.themedIcons }
                 }
                 Divider {}
                 SettingRow {
                     icon: "format_paint"
-                    label: "Match KDE apps"
-                    sub: "Give Dolphin, Konsole, System Settings and GTK apps Bloom's colours"
+                    label: I18n.tr("Match KDE apps")
+                    sub: I18n.tr("Give Dolphin, Konsole, System Settings and GTK apps Bloom's colours")
                     M3Switch { checked: Config.s.matchApps; onToggled: Config.s.matchApps = !Config.s.matchApps }
                 }
                 Divider {}
                 SettingRow {
                     icon: "blur_on"
-                    label: "Frosted panels"
-                    sub: "Blur the wallpaper behind panels"
+                    label: I18n.tr("Frosted panels")
+                    sub: I18n.tr("Blur the wallpaper behind panels")
                     M3Switch { checked: Config.s.blur; onToggled: Config.s.blur = !Config.s.blur }
                 }
             }
@@ -506,10 +506,10 @@ FloatingWindow {
         id: motionPage
         Column {
             spacing: 6
-            H1 { text: "Motion" }
+            H1 { text: I18n.tr("Motion") }
             Txt {
                 width: parent.width
-                text: "Bloom animates with physical springs. Pick how lively they feel."
+                text: I18n.tr("Bloom animates with physical springs. Pick how lively they feel.")
                 color: Theme.fgSurfaceVariant
                 font.pixelSize: 14
                 wrapMode: Text.WordWrap
@@ -542,14 +542,14 @@ FloatingWindow {
                 }
             }
 
-            H2 { text: "Feel" }
+            H2 { text: I18n.tr("Feel") }
             Card {
                 SettingRow {
                     icon: "waves"
-                    label: "Animation feel"
-                    sub: Config.s.feel === "calm" ? "Smooth, no bounce" : Config.s.feel === "balanced" ? "A hint of spring" : "Playful overshoot, the Material Expressive default"
+                    label: I18n.tr("Animation feel")
+                    sub: Config.s.feel === "calm" ? I18n.tr("Smooth, no bounce") : Config.s.feel === "balanced" ? I18n.tr("A hint of spring") : I18n.tr("Playful overshoot, the Material Expressive default")
                     Segmented {
-                        options: [{ value: "calm", label: "Calm" }, { value: "balanced", label: "Balanced" }, { value: "expressive", label: "Expressive" }]
+                        options: [{ value: "calm", label: I18n.tr("Calm") }, { value: "balanced", label: I18n.tr("Balanced") }, { value: "expressive", label: I18n.tr("Expressive") }]
                         current: Config.s.feel
                         onSelected: v => Config.s.feel = v
                     }
@@ -557,8 +557,8 @@ FloatingWindow {
                 Divider {}
                 SettingRow {
                     icon: "speed"
-                    label: "Animation speed"
-                    sub: Config.s.animSpeed.toFixed(1) + "×"
+                    label: I18n.tr("Animation speed")
+                    sub: I18n.locale.toString(Config.s.animSpeed, "f", 1) + "×"
                     M3Slider {
                         width: 260
                         small: true
@@ -568,12 +568,12 @@ FloatingWindow {
                 }
             }
 
-            H2 { text: "Scrolling" }
+            H2 { text: I18n.tr("Scrolling") }
             Card {
                 SettingRow {
                     icon: "mouse"
-                    label: "Scroll speed"
-                    sub: "How far one notch of the mouse wheel scrolls Bloom's lists · " + Config.s.scrollSpeed.toFixed(1) + "×"
+                    label: I18n.tr("Scroll speed")
+                    sub: I18n.tr("How far one notch of the mouse wheel scrolls Bloom's lists · %1×").arg(I18n.locale.toString(Config.s.scrollSpeed, "f", 1))
                     M3Slider {
                         width: 260
                         small: true
@@ -591,35 +591,35 @@ FloatingWindow {
         id: panelsPage
         Column {
             spacing: 6
-            H1 { text: "Panels & dock" }
+            H1 { text: I18n.tr("Panels & dock") }
 
-            H2 { text: "Bar" }
+            H2 { text: I18n.tr("Bar") }
             Card {
                 SettingRow {
                     icon: "schedule"
-                    label: "24-hour clock"
-                    sub: Config.s.clock24h ? "13:30" : "1:30 PM"
+                    label: I18n.tr("24-hour clock")
+                    sub: I18n.date(new Date(2026, 0, 1, 13, 30), Config.s.clock24h ? "HH:mm" : "h:mm AP")
                     M3Switch { checked: Config.s.clock24h; onToggled: Config.s.clock24h = !Config.s.clock24h }
                 }
             }
 
-            H2 { text: "Dock" }
+            H2 { text: I18n.tr("Dock") }
             Card {
                 SettingRow {
                     icon: "dock_to_bottom"
-                    label: "Show the dock"
-                    sub: Config.s.dockMode === "always" ? "Always there; windows stop above it."
-                       : Config.s.dockMode === "dodge" ? "Slides away when a window needs the room. Point at the bottom edge to bring it back."
-                       : "Hidden until you point at the bottom edge of the screen."
+                    label: I18n.tr("Show the dock")
+                    sub: Config.s.dockMode === "always" ? I18n.tr("Always there; windows stop above it.")
+                       : Config.s.dockMode === "dodge" ? I18n.tr("Slides away when a window needs the room. Point at the bottom edge to bring it back.")
+                       : I18n.tr("Hidden until you point at the bottom edge of the screen.")
                     Segmented {
-                        options: [{ value: "always", label: "Always" }, { value: "dodge", label: "Dodge windows" }, { value: "hide", label: "Auto-hide" }]
+                        options: [{ value: "always", label: I18n.tr("Always") }, { value: "dodge", label: I18n.tr("Dodge windows") }, { value: "hide", label: I18n.tr("Auto-hide") }]
                         current: Config.s.dockMode
                         onSelected: v => Config.s.dockMode = v
                     }
                 }
             }
 
-            H2 { text: "Pinned apps" }
+            H2 { text: I18n.tr("Pinned apps") }
             Card {
                 Repeater {
                     model: Config.s.pinned
@@ -647,17 +647,17 @@ FloatingWindow {
                 Txt {
                     width: parent.width
                     padding: 20
-                    text: "Pin more apps from their right-click menu in the launcher or the dock, and drag icons in the dock to reorder them."
+                    text: I18n.tr("Pin more apps from their right-click menu in the launcher or the dock, and drag icons in the dock to reorder them.")
                     color: Theme.fgSurfaceVariant
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
                 }
             }
 
-            H2 { text: "Shortcuts" }
+            H2 { text: I18n.tr("Shortcuts") }
             Card {
                 Repeater {
-                    model: [["apps", "Open the launcher", "Meta  ·  Meta + Space"], ["tune", "Open quick settings", "Meta + N"], ["settings", "Open Bloom settings", "Meta + Alt + S"]]
+                    model: [["apps", I18n.tr("Open the launcher"), "Meta  ·  Meta + Space"], ["tune", I18n.tr("Open quick settings"), "Meta + N"], ["settings", I18n.tr("Open Bloom settings"), "Meta + Alt + S"]]
                     delegate: SettingRow {
                         required property var modelData
                         icon: modelData[0]
@@ -673,8 +673,8 @@ FloatingWindow {
                 }
                 SettingRow {
                     icon: "keyboard"
-                    label: "Change shortcuts"
-                    sub: "They live in System Settings → Keyboard → Shortcuts → KWin"
+                    label: I18n.tr("Change shortcuts")
+                    sub: I18n.tr("They live in System Settings → Keyboard → Shortcuts → KWin")
                     IconButton {
                         icon: "open_in_new"
                         onClicked: Quickshell.execDetached(["systemsettings", "kcm_keys"])
@@ -689,7 +689,7 @@ FloatingWindow {
         id: windowsPage
         Column {
             spacing: 6
-            H1 { text: "Windows" }
+            H1 { text: I18n.tr("Windows") }
 
             // Live preview of a Bloom title bar.
             Rectangle {
@@ -715,7 +715,7 @@ FloatingWindow {
                         height: 24
                         entry: Apps.entry("org.kde.dolphin")
                     }
-                    Txt { x: 46; y: 12; text: "Files"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Txt { x: 46; y: 12; text: I18n.tr("Files"); font.pixelSize: 14; font.weight: Font.DemiBold }
                     Row {
                         x: pw.width - width - 8
                         y: 8
@@ -761,59 +761,59 @@ FloatingWindow {
                 }
             }
 
-            H2 { text: "Motion" }
+            H2 { text: I18n.tr("Motion") }
             Card {
                 SettingRow {
                     icon: "animation"
-                    label: "Window animations"
-                    sub: Config.s.windowMotion ? "Windows spring open, shrink away when closed and minimise into the dock. They follow Motion → Animation feel and speed." : "Off: KDE's standard animations"
+                    label: I18n.tr("Window animations")
+                    sub: Config.s.windowMotion ? I18n.tr("Windows spring open, shrink away when closed and minimise into the dock. They follow Motion → Animation feel and speed.") : I18n.tr("Off: KDE's standard animations")
                     M3Switch { checked: Config.s.windowMotion; onToggled: Config.s.windowMotion = !Config.s.windowMotion }
                 }
                 Divider {}
                 SettingRow {
                     icon: "waves"
-                    label: "Wobbly windows"
-                    sub: "Windows wobble like jelly while you move them"
+                    label: I18n.tr("Wobbly windows")
+                    sub: I18n.tr("Windows wobble like jelly while you move them")
                     M3Switch { checked: Config.s.wobblyWindows; onToggled: Config.s.wobblyWindows = !Config.s.wobblyWindows }
                 }
             }
 
-            H2 { text: "Switching & locking" }
+            H2 { text: I18n.tr("Switching & locking") }
             Card {
                 SettingRow {
                     icon: "tab_group"
-                    label: "Bloom Alt+Tab"
-                    sub: Config.s.bloomSwitcher ? "Rounded live previews of your windows. Alt+Tab, Alt+Shift+Tab to go back, Alt+` for the current app's windows." : "Off: KDE's window switcher"
+                    label: I18n.tr("Bloom Alt+Tab")
+                    sub: Config.s.bloomSwitcher ? I18n.tr("Rounded live previews of your windows. Alt+Tab, Alt+Shift+Tab to go back, Alt+` for the current app's windows.") : I18n.tr("Off: KDE's window switcher")
                     M3Switch { checked: Config.s.bloomSwitcher; onToggled: Config.s.bloomSwitcher = !Config.s.bloomSwitcher }
                 }
                 Divider {}
                 SettingRow {
                     icon: "lock"
-                    label: "Bloom lock screen"
-                    sub: Config.s.bloomLockScreen ? "A big clock over your blurred wallpaper; type to unlock. KDE still checks the password." : "Off: KDE's lock screen"
+                    label: I18n.tr("Bloom lock screen")
+                    sub: Config.s.bloomLockScreen ? I18n.tr("A big clock over your blurred wallpaper; type to unlock. KDE still checks the password.") : I18n.tr("Off: KDE's lock screen")
                     M3Switch { checked: Config.s.bloomLockScreen; onToggled: Config.s.bloomLockScreen = !Config.s.bloomLockScreen }
                 }
                 Divider { visible: Config.s.bloomLockScreen }
                 SettingRow {
                     visible: Config.s.bloomLockScreen
                     icon: "visibility"
-                    label: "Try the lock screen"
-                    sub: "Shows it without locking anything. Unlock with your password as usual; it also closes by itself after two minutes."
-                    Button { label: "Preview"; icon: "play_arrow"; filled: false; onClicked: Windows.previewLockScreen() }
+                    label: I18n.tr("Try the lock screen")
+                    sub: I18n.tr("Shows it without locking anything. Unlock with your password as usual; it also closes by itself after two minutes.")
+                    Button { label: I18n.tr("Preview"); icon: "play_arrow"; filled: false; onClicked: Windows.previewLockScreen() }
                 }
             }
 
-            H2 { text: "Title bars" }
+            H2 { text: I18n.tr("Title bars") }
             Card {
                 SettingRow {
                     icon: "web_asset"
-                    label: "Bloom title bars"
-                    sub: Windows.active ? (Windows.needsRebuild ? "On, but built for an older Plasma; rebuild soon" : "On")
-                         : Windows.needsRebuild ? (Windows.rebuildError || "Plasma was updated, so they're paused (KWin uses Breeze until then). Rebuilding takes about a minute and asks for your password.")
-                         : "Off; another window decoration is selected"
+                    label: I18n.tr("Bloom title bars")
+                    sub: Windows.active ? (Windows.needsRebuild ? I18n.tr("On, but built for an older Plasma; rebuild soon") : I18n.tr("On"))
+                         : Windows.needsRebuild ? (Windows.rebuildError || I18n.tr("Plasma was updated, so they're paused (KWin uses Breeze until then). Rebuilding takes about a minute and asks for your password."))
+                         : I18n.tr("Off; another window decoration is selected")
                     Button {
                         visible: Windows.needsRebuild || !Windows.active
-                        label: Windows.rebuilding ? "Rebuilding…" : Windows.needsRebuild ? "Rebuild" : "Turn on"
+                        label: Windows.rebuilding ? I18n.tr("Rebuilding…") : Windows.needsRebuild ? I18n.tr("Rebuild") : I18n.tr("Turn on")
                         icon: Windows.needsRebuild ? "build" : "check"
                         enabled: !Windows.rebuilding
                         onClicked: Windows.needsRebuild ? Windows.rebuild() : Windows.useBloomDecoration()
@@ -823,10 +823,10 @@ FloatingWindow {
                 SettingRow {
                     visible: Windows.active
                     icon: "height"
-                    label: "Title bar height"
-                    sub: Config.s.titleBar === "compact" ? "36 px, for more room" : "46 px"
+                    label: I18n.tr("Title bar height")
+                    sub: Config.s.titleBar === "compact" ? I18n.tr("%1 px, for more room").arg(36) : I18n.tr("%1 px").arg(46)
                     Segmented {
-                        options: [{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]
+                        options: [{ value: "comfortable", label: I18n.tr("Comfortable") }, { value: "compact", label: I18n.tr("Compact") }]
                         current: Config.s.titleBar
                         onSelected: v => Config.s.titleBar = v   // the decoration picks this up by itself
                     }
@@ -835,8 +835,8 @@ FloatingWindow {
                 SettingRow {
                     visible: Windows.active
                     icon: "rounded_corner"
-                    label: "Corner radius"
-                    sub: Config.s.windowRadius + " px"
+                    label: I18n.tr("Corner radius")
+                    sub: I18n.tr("%1 px").arg(Config.s.windowRadius)
                     M3Slider {
                         width: 260
                         small: true
@@ -847,16 +847,16 @@ FloatingWindow {
                 Divider {}
                 SettingRow {
                     icon: "crop_free"
-                    label: "Rounded window content"
-                    sub: "Clip what's inside a window to its rounded corners. Turns off the thin window border; edges still resize."
+                    label: I18n.tr("Rounded window content")
+                    sub: I18n.tr("Clip what's inside a window to its rounded corners. Turns off the thin window border; edges still resize.")
                     M3Switch { checked: Windows.roundedContent; onToggled: Windows.setRoundedContent(!Windows.roundedContent) }
                 }
                 Divider {}
                 SettingRow {
                     icon: "tune"
-                    label: "Other decorations"
-                    sub: "Pick a different window decoration, or set per-app exceptions"
-                    Button { label: "Open"; icon: "open_in_new"; filled: false; onClicked: Windows.openDecorationSettings() }
+                    label: I18n.tr("Other decorations")
+                    sub: I18n.tr("Pick a different window decoration, or set per-app exceptions")
+                    Button { label: I18n.tr("Open"); icon: "open_in_new"; filled: false; onClicked: Windows.openDecorationSettings() }
                 }
             }
             Txt {
@@ -865,7 +865,7 @@ FloatingWindow {
                 wrapMode: Text.WordWrap
                 color: Theme.fgSurfaceVariant
                 font.pixelSize: 13
-                text: "Apps that draw their own title bar keep it. GTK apps get Bloom's window buttons, and so do Chromium-based browsers using the GTK theme (their Settings → Appearance); “Use system title bar and borders” there gives them Bloom's whole title bar."
+                text: I18n.tr("Apps that draw their own title bar keep it. GTK apps get Bloom's window buttons, and so do Chromium-based browsers using the GTK theme (their Settings → Appearance); “Use system title bar and borders” there gives them Bloom's whole title bar.")
             }
         }
     }
@@ -904,45 +904,87 @@ FloatingWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     Txt { text: "Bloom"; font.pixelSize: 36; font.weight: Font.Bold; wdth: 120; rond: 100 }
-                    Txt { text: "A Material 3 Expressive shell for KDE Plasma"; color: Theme.fgSurfaceVariant; font.pixelSize: 15 }
+                    Txt { text: I18n.tr("A Material 3 Expressive shell for KDE Plasma"); color: Theme.fgSurfaceVariant; font.pixelSize: 15 }
                 }
             }
 
-            H2 { text: "Memory" }
+            H2 { text: I18n.tr("Language") }
+            Card {
+                SettingRow {
+                    icon: "translate"
+                    label: I18n.tr("Language")
+                    sub: I18n.tr("Bloom's own language. Apps use the one in System Settings → Language & Time.")
+                }
+                Flow {
+                    x: 20
+                    width: parent.width - 40
+                    spacing: 8
+                    bottomPadding: 20
+                    Repeater {
+                        // "" follows the system's language.
+                        model: [""].concat(I18n.languages.map(l => l.code))
+                        delegate: Rectangle {
+                            id: chip
+                            required property string modelData
+                            readonly property bool sel: Config.s.language === modelData
+                            width: chipText.implicitWidth + 32
+                            height: 36
+                            radius: sel ? 18 : 10
+                            color: sel ? Theme.primary : Theme.surfaceContainerHighest
+                            Behavior on radius { Anim { spec: Motion.spatialFast } }
+                            Behavior on color { CAnim {} }
+                            Txt {
+                                id: chipText
+                                anchors.centerIn: parent
+                                text: chip.modelData ? I18n.nameOf(chip.modelData) : I18n.tr("System (%1)", "the language setting that follows the system; %1 is that language's name").arg(I18n.nameOf(I18n.system))
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                color: chip.sel ? Theme.fgPrimary : Theme.fgSurfaceVariant
+                            }
+                            StateLayer {
+                                radius: chip.radius
+                                onClicked: Config.s.language = chip.modelData
+                            }
+                        }
+                    }
+                }
+            }
+
+            H2 { text: I18n.tr("Memory") }
             Card {
                 SettingRow {
                     icon: "memory"
-                    label: "Shell"
-                    sub: "Quickshell, drawing everything you see"
+                    label: I18n.tr("Shell")
+                    sub: I18n.tr("Quickshell, drawing everything you see")
                     Txt { text: Sys.shellMb.toFixed(0) + " MB"; font.pixelSize: 16; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
                 }
                 Divider {}
                 SettingRow {
                     icon: "cable"
-                    label: "KWin bridge"
-                    sub: "Small helper for windows, brightness and Do not disturb"
+                    label: I18n.tr("KWin bridge")
+                    sub: I18n.tr("Small helper for windows, brightness and Do not disturb")
                     Txt { text: Sys.bridgeMb.toFixed(0) + " MB"; font.pixelSize: 16; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
                 }
                 Divider {}
                 SettingRow {
                     icon: "functions"
-                    label: "Total"
+                    label: I18n.tr("Total")
                     Txt { text: (Sys.shellMb + Sys.bridgeMb).toFixed(0) + " MB"; font.pixelSize: 16; font.weight: Font.Bold; color: Theme.primary; font.features: ({ "tnum": 1 }) }
                 }
             }
 
-            H2 { text: "Status" }
+            H2 { text: I18n.tr("Status") }
             Card {
                 SettingRow {
                     icon: "desktop_windows"
-                    label: "Desktop session"
+                    label: I18n.tr("Desktop session")
                     sub: Session.bloomIsDesktop
-                         ? "Bloom is your desktop. Plasma's shell, panels and notifications are off; KWin still manages windows."
+                         ? I18n.tr("Bloom is your desktop. Plasma's shell, panels and notifications are off; KWin still manages windows.")
                          : Bridge.plasmashell
-                           ? "Plasma's shell is running alongside Bloom. Make Bloom your desktop to replace it completely."
-                           : "Bloom is running, but it won't start by itself when you log in."
+                           ? I18n.tr("Plasma's shell is running alongside Bloom. Make Bloom your desktop to replace it completely.")
+                           : I18n.tr("Bloom is running, but it won't start by itself when you log in.")
                     Button {
-                        label: Session.switching ? "Switching…" : Session.bloomIsDesktop ? "Return to Plasma" : "Make Bloom my desktop"
+                        label: Session.switching ? I18n.tr("Switching…") : Session.bloomIsDesktop ? I18n.tr("Return to Plasma") : I18n.tr("Make Bloom my desktop")
                         icon: Session.bloomIsDesktop ? "undo" : "local_florist"
                         filled: !Session.bloomIsDesktop
                         enabled: !Session.switching
@@ -952,15 +994,15 @@ FloatingWindow {
                 Divider {}
                 SettingRow {
                     icon: "link"
-                    label: "KWin bridge"
-                    sub: Bridge.ready ? "Connected" : "Connecting…"
-                    Txt { text: Bridge.windows.length + " windows"; font.pixelSize: 14; color: Theme.fgSurfaceVariant }
+                    label: I18n.tr("KWin bridge")
+                    sub: Bridge.ready ? I18n.tr("Connected") : I18n.tr("Connecting…")
+                    Txt { text: I18n.trn("%n window", "%n windows", Bridge.windows.length); font.pixelSize: 14; color: Theme.fgSurfaceVariant }
                 }
                 Divider {}
                 SettingRow {
                     icon: "refresh"
-                    label: "Restart Bloom"
-                    sub: "Reloads the shell; your settings are kept"
+                    label: I18n.tr("Restart Bloom")
+                    sub: I18n.tr("Reloads the shell; your settings are kept")
                     IconButton { icon: "restart_alt"; onClicked: Quickshell.reload(true) }
                 }
             }

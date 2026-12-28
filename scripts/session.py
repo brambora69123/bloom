@@ -30,6 +30,8 @@ import time
 
 import dbus
 
+from i18n import tr
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser("~")
 UNIT_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "systemd/user")
@@ -331,13 +333,20 @@ PART_KEYS = [("kwinrc", "TabBox", "LayoutName"), ("kwinrc", "TabBoxAlternative",
              ("plasmashellrc", "Shell", "ShellPackage")]
 
 
-def install_lockscreen(dark):
-    """A copy rather than a link: Palette.js (Bloom's colours, from kde-colors.py) is written
-    into it, and the lock screen should never see a half-edited file from the repo."""
+def install_package(part, target):
+    """Copies rather than links: Bloom writes Strings.js (translations) and Palette.js
+    (colours) into them, and KDE should never load a half-edited file from the repo."""
     import shutil
-    if os.path.islink(LOCK_DIR):
-        os.remove(LOCK_DIR)
-    shutil.copytree(os.path.join(REPO, "lockscreen"), LOCK_DIR, dirs_exist_ok=True)
+    import i18n
+    if os.path.islink(target):
+        os.remove(target)
+    shutil.copytree(os.path.join(REPO, part), target, dirs_exist_ok=True)
+    strings = os.path.join(target, "contents/lockscreen/Strings.js" if part == "lockscreen" else "contents/ui/Strings.js")
+    i18n.strings_js(i18n.language(), part, strings)
+
+
+def install_lockscreen(dark):
+    install_package("lockscreen", LOCK_DIR)
     run("python3", os.path.join(HERE, "kde-colors.py"), "--palette-only", *([] if dark else ["--light"]))
 
 
@@ -347,9 +356,8 @@ def bloom_parts(state):
     if "parts" not in state:
         state["parts"] = {"/".join(k): kconfig_read(*k) for k in PART_KEYS}
     saved = state["parts"]
-    if not os.path.lexists(SWITCHER_DIR):
-        os.makedirs(os.path.dirname(SWITCHER_DIR), exist_ok=True)
-        os.symlink(os.path.join(REPO, "switcher"), SWITCHER_DIR)
+    os.makedirs(os.path.dirname(SWITCHER_DIR), exist_ok=True)
+    install_package("switcher", SWITCHER_DIR)
     use_switcher = s.get("bloomSwitcher", True)
     for group in ("TabBox", "TabBoxAlternative"):
         kconfig_write("kwinrc", group, "LayoutName",
@@ -475,8 +483,7 @@ def disable(crashed=False):
     if os.path.exists(STATE):
         os.remove(STATE)
     if crashed:
-        notify("Bloom stopped", "Bloom kept crashing, so Plasma's desktop is back. "
-               "Start Bloom again from its Settings when you're ready.")
+        notify(tr("Bloom stopped"), tr("Bloom kept crashing, so Plasma's desktop is back. Start Bloom again from its Settings when you're ready."))
     print("plasma")
 
 

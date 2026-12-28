@@ -79,7 +79,7 @@ FocusScope {
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: input.text.length === 0
-                        text: "Search clipboard history"
+                        text: I18n.tr("Search clipboard history")
                         font.pixelSize: 15
                         color: Theme.fgSurfaceVariant
                     }
@@ -154,7 +154,7 @@ FocusScope {
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Image · " + entry.modelData.size
+                        text: I18n.tr("Image · %1", "a copied image; %1 is its size").arg(entry.modelData.size)
                         font.pixelSize: 13
                         color: Theme.fgSurfaceVariant
                     }
@@ -192,7 +192,7 @@ FocusScope {
             height: 80
             visible: root.results.length === 0
             horizontalAlignment: Text.AlignHCenter
-            text: Clipboard.loading ? "" : input.text ? "Nothing matches" : "Copy something and it shows up here"
+            text: Clipboard.loading ? "" : input.text ? I18n.tr("Nothing matches") : I18n.tr("Copy something and it shows up here")
             color: Theme.fgSurfaceVariant
             font.pixelSize: 14
         }

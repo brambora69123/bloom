@@ -112,7 +112,7 @@ Scope {
                 }
                 Txt {
                     width: parent.width
-                    text: "Authentication required"
+                    text: I18n.tr("Authentication required")
                     font.pixelSize: 24
                     font.weight: Font.DemiBold
                     wdth: 112
@@ -154,7 +154,7 @@ Scope {
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: pw.text.length === 0
-                            text: (win.flow?.inputPrompt || "Password").replace(/:\s*$/, "")
+                            text: (win.flow?.inputPrompt || I18n.tr("Password")).replace(/:\s*$/, "")
                             font.pixelSize: 16
                             color: Theme.fgSurfaceVariant
                         }
@@ -163,7 +163,7 @@ Scope {
                 Txt {
                     width: parent.width
                     visible: text.length > 0
-                    text: win.flow?.failed ? "That didn't work. Try again." : (win.flow?.supplementaryMessage ?? "")
+                    text: win.flow?.failed ? I18n.tr("That didn't work. Try again.") : (win.flow?.supplementaryMessage ?? "")
                     color: win.flow?.failed || win.flow?.supplementaryIsError ? Theme.err : Theme.fgSurfaceVariant
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
@@ -172,12 +172,12 @@ Scope {
                     anchors.right: parent.right
                     spacing: 10
                     Button {
-                        label: "Cancel"
+                        label: I18n.tr("Cancel")
                         filled: false
                         onClicked: win.flow?.cancelAuthenticationRequest()
                     }
                     Button {
-                        label: "Authenticate"
+                        label: I18n.tr("Authenticate")
                         filled: true
                         onClicked: win.submit()
                     }

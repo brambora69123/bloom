@@ -86,6 +86,9 @@ XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
 
 # App icons draw their symbols from assets/BloomSymbols.ttf, built from services/Glyphs.qml.
 python3 "$dir/scripts/icon-font.py" --check || echo "WARN: app icon font is out of date"
+# Translations: the template must list every string in the code, and no translation may break
+# its placeholders (missing ones are fine; they show in English).
+python3 "$dir/scripts/i18n.py" check >/dev/null || echo "WARN: translations: see scripts/i18n.py check"
 
 # Bloom's own problems only (not KWin's or Qt's noise about the throwaway session).
 grep -a -E "ERROR|caused by|TypeError|ReferenceError|qml.*(WARN|Warning)|WARN.*@" "$tmp/log" \

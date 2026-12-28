@@ -70,7 +70,8 @@ To uninstall: `./install.sh --uninstall` switches back to Plasma and removes Blo
 | `scripts/check.sh`, `ei-input.py` | Hidden test sessions; fake pointer and keyboard input |
 | `scripts/icon-font.py` | Builds `assets/BloomSymbols.ttf` from the symbols used in `services/Glyphs.qml` |
 | `effect/` | KWin scripted effect `bloom_windows` (symlinked into `~/.local/share/kwin/effects`) |
-| `switcher/` | KWin window switcher layout `bloom` (symlinked into `~/.local/share/kwin/tabbox`) |
+| `switcher/` | KWin window switcher layout `bloom` (copied into `~/.local/share/kwin/tabbox` by `session.py parts`) |
+| `i18n/`, `services/I18n.qml`, `scripts/i18n.py` | Translations (see below and [`i18n/README.md`](i18n/README.md)) |
 | `lockscreen/` | Plasma shell package `dev.bloom.shell` with only a lock screen (copied, not linked, into `~/.local/share/plasma/shells`) |
 | `decoration/` | KDecoration3 plugin (C++), `PKGBUILD`, pacman hook, `rebuild.sh` |
 | `install.sh` | Installer and checker |
@@ -109,7 +110,7 @@ journalctl --user -u bloom -n 50         # 3. look for ERROR / WARN lines from y
   ```
   Scripted effects only take named `QEasingCurve` types, so springs are approximated with OutBack, OutQuint and OutCubic.
 - **Lock screen (`lockscreen/`):** it's a copy, so run `scripts/session.py parts` after editing, then preview it with `timeout 120 /usr/lib/kscreenlocker_greet --testing --shell dev.bloom.shell`. It runs inside KDE's greeter and can't read Bloom's files; its colours come from the generated `Palette.js` (gitignored).
-- **Alt+Tab (`switcher/`):** KWin loads it when the switcher opens, and it can't be opened programmatically. In `check.sh --run`, open a few windows, point the test KWin at the layout (a `CHECK_PREPARE` script that links `switcher/` to `$XDG_DATA_HOME/kwin/tabbox/bloom` and sets kwinrc `[TabBox] LayoutName=bloom` and `HighlightWindows=false` with `kwriteconfig6`; otherwise KWin dims every window but the selected one), then hold Alt and tap Tab: `ei-input.py down 56 key 15 sleep 1 shell "$SHOT /tmp/alt-tab.png" up 56`.
+- **Alt+Tab (`switcher/`):** it's a copy, like the lock screen, so run `scripts/session.py parts` after editing. KWin loads it when the switcher opens, and it can't be opened programmatically. In `check.sh --run`, open a few windows, point the test KWin at the layout (a `CHECK_PREPARE` script that copies `switcher/` to `$XDG_DATA_HOME/kwin/tabbox/bloom` and sets kwinrc `[TabBox] LayoutName=bloom` and `HighlightWindows=false` with `kwriteconfig6`; otherwise KWin dims every window but the selected one), then hold Alt and tap Tab: `ei-input.py down 56 key 15 sleep 1 shell "$SHOT /tmp/alt-tab.png" up 56`.
 - **Decoration (`decoration/`):** C++ against KDecoration3. Rebuild and install with `decoration/rebuild.sh`. Try changes in a nested KWin before installing, since a crashing decoration takes KWin down with it:
   ```sh
   (cd decoration && BUILDDIR=/tmp/deco PKGDEST=/tmp/deco makepkg -f)      # build only, no root
@@ -124,6 +125,8 @@ journalctl --user -u bloom -n 50         # 3. look for ERROR / WARN lines from y
   QT_QPA_PLATFORM=offscreen python3 scripts/icon-font.py
   ```
   This needs `python-fonttools` and `pyside6`. `check.sh` fails when a symbol is missing from the font.
+- **Text people read is translated.** Wrap every user-visible string in `I18n.tr("English text")` (with an optional second argument, a note for translators), counts in `I18n.trn("%n window", "%n windows", n)`, and put values in with `%1`: `I18n.tr("%1 px").arg(r)`, never by gluing strings together (word order differs between languages). Dates go through `I18n.date(d, I18n.tr("ddd d MMM", "note"))`, never `Qt.formatDateTime` (that is always English). Strings must be literals so `scripts/i18n.py extract` finds them; run it after adding or changing strings, then `scripts/i18n.py check -v` to see what each language is missing. New strings show in English until translated: the lock screen and Alt+Tab import a generated `Strings.js` as `I18n` (same calls), and Python scripts use `from i18n import tr`. To translate, follow [`i18n/README.md`](i18n/README.md); a cheap model per language works well, then check its output.
+- **Layouts must survive longer text.** German and Russian run about a third longer than English, and CJK falls back to Noto fonts. Give labels a width and `elide`, or `fontSizeMode: Text.HorizontalFit` with a `minimumPixelSize` where a little shrinking is better than cutting (quick-settings tiles); check with `CHECK_SETTINGS` set to a settings copy with `"language": "de"` (or `ja`).
 - **New settings:** add a property to `config/Config.qml`, a control to `modules/settings/SettingsWindow.qml`, and react to it where it's used. If it changes KDE or KWin config, apply it through `session.py` so `disable` can undo it.
 
 ### Gotchas (each of these has bitten before)

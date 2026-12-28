@@ -55,7 +55,7 @@ Singleton {
         if (!t)
             return "";
         const mins = Math.floor((Date.now() - t) / 60000);
-        return mins < 1 ? "now" : mins < 60 ? mins + " min" : Qt.formatTime(new Date(t), "HH:mm");
+        return mins < 1 ? I18n.tr("now", "how long ago a notification came: just now") : mins < 60 ? I18n.tr("%1 min", "how long ago a notification came: %1 minutes (short)").arg(mins) : I18n.date(new Date(t), "HH:mm");
     }
 
     LazyLoader {
