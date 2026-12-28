@@ -27,6 +27,8 @@ PanelWindow {
         for (const w of Bridge.windows) {
             const e = Apps.entryForWindow(w);
             const k = e ? e.id : (w.app || w.cls);
+            if (!k)
+                continue;   // not an app's window (the bridge filters these too)
             if (!g[k])
                 g[k] = { entry: e ?? { id: k, name: w.title, icon: w.cls }, pinned: false, windows: [] };
             g[k].windows.push(w);

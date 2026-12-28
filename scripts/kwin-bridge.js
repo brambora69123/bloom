@@ -12,8 +12,12 @@ function send(obj) {
     callDBus(SVC, OBJ, IFACE, "Event", JSON.stringify(obj));
 }
 
+// An app's window, for the dock. KWin's own windows (its tooltips, e.g. on title bar
+// buttons, and the outline shown while dragging a window to a screen edge) also count as
+// "normal" windows, but have no app: no class, no desktop file.
 function isTask(w) {
-    return w && w.normalWindow && !w.skipTaskbar && !w.deleted;
+    return w && w.normalWindow && !w.skipTaskbar && !w.deleted && !w.popupWindow && !w.outline
+        && !!(w.resourceClass || w.desktopFileName);
 }
 
 function idOf(w) {

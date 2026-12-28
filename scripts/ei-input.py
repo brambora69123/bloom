@@ -7,6 +7,7 @@ Commands, in order:
     move X Y        pointer to X,Y (logical px)
     click X Y       move there and left-click
     rclick X Y      move there and right-click
+    press / release hold or let go of the left button (drag: press, move…, release)
     scroll DX DY    scroll at the pointer (positive DY scrolls down)
     key A+B+...     press the evdev keycodes together, release in reverse (56+15 = Alt+Tab)
     down K / up K   hold or release one key (e.g. keep Alt held across commands)
@@ -139,6 +140,10 @@ def main(args):
                 time.sleep(0.05)
                 inp.button(BTN_LEFT if cmd == "click" else BTN_RIGHT)
             i += 3
+        elif cmd in ("press", "release"):
+            ei_lib.ei_device_button_button(inp.devices[CAP_ABS], BTN_LEFT, cmd == "press")
+            inp.frame(inp.devices[CAP_ABS])
+            i += 1
         elif cmd == "scroll":
             inp.scroll(float(args[i + 1]), float(args[i + 2]))
             i += 3
