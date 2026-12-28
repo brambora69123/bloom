@@ -254,6 +254,58 @@ def decoration_ok():
     return len(current) == 2 and current[1] == built
 
 
+# ---- window motion (effect/, a KWin script effect)
+EFFECT = "bloom_windows"
+EFFECT_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "kwin/effects", EFFECT)
+# KDE's effects that Bloom's replaces (open/close and minimise), plus wobbly windows, which is
+# a setting of its own. Their user values are saved on enable and put back on disable.
+REPLACED = ["scale", "glide", "fade", "squash", "magiclamp"]
+EFFECT_KEYS = [e + "Enabled" for e in REPLACED + ["wobblywindows", EFFECT]]
+
+
+def effect_call(method, name):
+    run("busctl", "--user", "call", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", method, "s", name)
+
+
+def bloom_effects(state=None):
+    """Bloom's window motion, from Bloom's settings (Motion page and Windows page)."""
+    s = bloom_settings()
+    if state is not None and "effects" not in state:
+        state["effects"] = {k: kconfig_read("kwinrc", "Plugins", k) for k in EFFECT_KEYS}
+    if not os.path.exists(EFFECT_DIR):
+        os.makedirs(os.path.dirname(EFFECT_DIR), exist_ok=True)
+        os.symlink(os.path.join(os.path.dirname(HERE), "effect"), EFFECT_DIR)
+    motion = s.get("windowMotion", True)
+    wobbly = s.get("wobblyWindows", False)
+    kconfig_write("kwinrc", f"Effect-{EFFECT}", "Feel", s.get("feel", "expressive"))
+    kconfig_write("kwinrc", f"Effect-{EFFECT}", "Speed", str(s.get("animSpeed", 1.0)))
+    kconfig_write("kwinrc", "Plugins", EFFECT + "Enabled", "true" if motion else "false")
+    for e in REPLACED:
+        # With Bloom's motion off, KDE's defaults (Scale, Squash) come back.
+        kconfig_write("kwinrc", "Plugins", e + "Enabled", "false" if motion else None)
+    kconfig_write("kwinrc", "Plugins", "wobblywindowsEnabled", "true" if wobbly else "false")
+    # Apply now, without a full KWin reconfigure.
+    for e in REPLACED:
+        if motion:
+            effect_call("unloadEffect", e)
+    if motion:
+        effect_call("loadEffect", EFFECT)
+        effect_call("reconfigureEffect", EFFECT)
+    else:
+        effect_call("unloadEffect", EFFECT)
+        effect_call("loadEffect", "scale")
+        effect_call("loadEffect", "squash")
+    effect_call("loadEffect" if wobbly else "unloadEffect", "wobblywindows")
+
+
+def plasma_effects(state):
+    """Put back the effect settings from before Bloom."""
+    saved = state.get("effects") or {}
+    for k in EFFECT_KEYS:
+        kconfig_write("kwinrc", "Plugins", k, saved.get(k))
+    effect_call("unloadEffect", EFFECT)
+
+
 def icon_theme(name, dark):
     """"Colloid" → "Colloid-Dark" / "Colloid-Light" when the theme comes in both."""
     if not name:
@@ -290,6 +342,9 @@ def bloom_look():
     kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
     kconfig_write("ksplashrc", "KSplash", "Engine", "none")
     kconfig_write("ksplashrc", "KSplash", "Theme", "None")
+    state = load_state()
+    bloom_effects(state)
+    save_state(state)
 
 
 def plasma_look():
@@ -342,6 +397,7 @@ def disable(crashed=False):
     if not crashed:
         systemctl("stop", "bloom.service")
     run("qs", "-c", "bloom", "kill")
+    plasma_effects(state)
     plasma_look()
     run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     systemctl("start", *MASK)
@@ -370,5 +426,7 @@ if __name__ == "__main__":
     elif cmd == "look":  # re-apply Bloom's look (used after changing it in Bloom Settings)
         bloom_look()
         run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+    elif cmd == "effects":  # window motion settings changed in Bloom Settings
+        bloom_effects()
     else:
         sys.exit(__doc__)

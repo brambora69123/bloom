@@ -22,6 +22,8 @@ Singleton {
             "systemsettings": "settings",
             "kdesystemsettings": "settings",
             "bloom-settings": "local_florist",
+            "org.quickshell": "local_florist",   // Bloom's own windows (Settings)
+            "quickshell": "local_florist",
             "org.kde.kate": "edit_note",
             "org.kde.kwrite": "edit_note",
             "micro": "edit_note",

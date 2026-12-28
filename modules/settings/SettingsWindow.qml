@@ -744,6 +744,23 @@ FloatingWindow {
                 }
             }
 
+            H2 { text: "Motion" }
+            Card {
+                SettingRow {
+                    icon: "animation"
+                    label: "Window animations"
+                    sub: Config.s.windowMotion ? "Windows spring open, shrink away when closed and minimise into the dock. They follow Motion → Animation feel and speed." : "Off: KDE's standard animations"
+                    M3Switch { checked: Config.s.windowMotion; onToggled: Config.s.windowMotion = !Config.s.windowMotion }
+                }
+                Divider {}
+                SettingRow {
+                    icon: "waves"
+                    label: "Wobbly windows"
+                    sub: "Windows wobble like jelly while you move them"
+                    M3Switch { checked: Config.s.wobblyWindows; onToggled: Config.s.wobblyWindows = !Config.s.wobblyWindows }
+                }
+            }
+
             H2 { text: "Title bars" }
             Card {
                 SettingRow {

@@ -62,6 +62,19 @@ Singleton {
         id: writer
         onExited: root.next()
     }
+
+    // Window motion (effect/, a KWin effect) follows the Motion settings. Only while Bloom is
+    // the desktop: otherwise these are Plasma's effects to keep.
+    readonly property string motionKey: [Config.s.feel, Config.s.animSpeed, Config.s.windowMotion, Config.s.wobblyWindows].join("|")
+    onMotionKeyChanged: if (Config.loaded) motionSync.restart()
+    Timer {
+        id: motionSync
+        interval: 400
+        onTriggered: {
+            if (Session.bloomIsDesktop)
+                root.run(["python3", Quickshell.shellDir + "/scripts/session.py", "effects"]);
+        }
+    }
     Timer {
         id: reconfigure
         interval: 200

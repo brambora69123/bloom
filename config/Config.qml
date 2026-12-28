@@ -39,6 +39,8 @@ Singleton {
             property string cursorTheme: "Bibata-Modern-Classic"
             property bool roundedWindows: true         // no window borders, so content gets rounded corners
             property int windowRadius: 20              // corner radius of Bloom's window decoration
+            property bool windowMotion: true           // Bloom's window open/close/minimise effect (effect/)
+            property bool wobblyWindows: false
             property bool blur: true
 
             // Wallpaper

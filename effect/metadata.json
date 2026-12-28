@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Bloom"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Material 3 Expressive window motion: windows spring open, shrink away when closed and minimise into Bloom's dock",
+        "EnabledByDefault": false,
+        "Id": "bloom_windows",
+        "License": "GPL",
+        "Name": "Bloom window motion"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}

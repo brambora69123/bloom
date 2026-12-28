@@ -33,6 +33,15 @@ Shortcuts (rebindable in System Settings → Shortcuts → KWin): **Meta** / **M
 **Meta+1…9** dock apps, **Meta+Alt+S** settings. Everything else is configured in the Bloom
 Settings app; settings are stored in `~/.config/bloom/settings.json`.
 
+## Window motion
+
+`effect/` is a KWin script effect (`bloom_windows`, linked into `~/.local/share/kwin/effects/`):
+windows spring open, shrink away when closed, and minimise into the dock. It follows Settings →
+Motion (feel and speed); `scripts/session.py effects` writes those to kwinrc
+`[Effect-bloom_windows]` and swaps it in for KDE's Scale and Squash. Settings → Windows can
+turn it off, and turns wobbly windows on or off. Returning to Plasma restores the effects as
+they were.
+
 ## Window decoration
 
 `decoration/` is a KDecoration3 plugin with the concept title bars: app icon (exported by Bloom
