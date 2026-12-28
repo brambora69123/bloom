@@ -129,7 +129,9 @@ PanelWindow {
     }
 
     anchors.bottom: true
-    implicitWidth: dock.width + 80
+    // Wider than the dock, so tooltips over the outer icons fit (only the dock takes input).
+    readonly property int tipMax: 300
+    implicitWidth: dock.width + 2 * (tipMax / 2 + 12)
     implicitHeight: dock.height + Theme.edge + 52
     exclusiveZone: dock.height + Theme.edge + 4
     color: "transparent"
@@ -267,14 +269,16 @@ PanelWindow {
             Behavior on color { CAnim {} }
         }
 
-        // Tooltip.
+        // Tooltip: the window's title (or the app's name), cut short with "…" when long, and
+        // kept inside the dock's window.
         Rectangle {
             id: tip
             readonly property bool show: area.containsMouse && !win.dragKey && Ui.appMenu === null
-            anchors.horizontalCenter: parent.horizontalCenter
+            readonly property real iconX: dock.x + row.x + item.x     // this icon, in the window
+            x: Math.max(8 - iconX, Math.min(win.width - 8 - width - iconX, (item.width - width) / 2))
             anchors.bottom: parent.top
             anchors.bottomMargin: 18
-            width: tipText.implicitWidth + 24
+            width: Math.min(tipText.implicitWidth, win.tipMax) + 24
             height: 30
             radius: 12
             color: Theme.inverseSurface
@@ -287,7 +291,7 @@ PanelWindow {
                 id: tipText
                 anchors.centerIn: parent
                 text: item.windows.length === 1 ? item.windows[0].title : (item.group?.entry?.name ?? "")
-                width: Math.min(implicitWidth, 320)
+                width: parent.width - 24
                 font.pixelSize: 12
                 font.weight: Font.Medium
                 color: Theme.inverseFgSurface

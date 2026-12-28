@@ -40,7 +40,9 @@ Item {
         shape: root.hovered ? root.hoverShape : root.baseShape
         color: root.container
         Behavior on color { CAnim {} }
-        rotation: root.hovered ? 18 : 0
+        // Spins while it morphs, by one step of the new shape's symmetry, so it lands upright
+        // (a quarter turn for the squircle, a ninth for the cookie).
+        rotation: root.hovered ? (root.hoverShape === "squircle" ? 90 : 40) : 0
         Behavior on rotation { Anim { spec: Motion.spatial } }
     }
 

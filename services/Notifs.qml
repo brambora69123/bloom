@@ -24,7 +24,33 @@ Singleton {
         popups = [];
         unread = 0;
     }
+    // The buttons to show. "default" is what clicking the notification does, not a button, and
+    // some apps (e.g. Shelly) send it with no label at all.
+    function actionsOf(n) {
+        return (n?.actions ?? []).filter(a => a.identifier !== "default" && (a.text ?? "").trim() !== "");
+    }
+    // Clicking a notification: its default action if it has one, otherwise bring up its app.
+    function open(n) {
+        if (!n)
+            return;
+        const def = (n.actions ?? []).find(a => a.identifier === "default");
+        if (def) {
+            def.invoke();              // also dismisses it, unless the app asked to keep it
+        } else {
+            const e = Apps.entry(n.desktopEntry) ?? Apps.entry(n.appName);
+            const w = Bridge.windows.find(w => e ? Apps.keyForWindow(w) === e.id
+                                                 : (w.cls || "").toLowerCase() === (n.appName || "").toLowerCase());
+            if (w)
+                Bridge.activate(w.id);
+            else if (e)
+                Apps.launch(e);
+            n.dismiss();
+        }
+        Ui.closePopups();
+    }
     function timeOf(n) {
+        if (!n)
+            return "";
         const t = times[n.id];
         if (!t)
             return "";

@@ -200,6 +200,12 @@ Column {
                 radius: 20
                 color: Theme.surfaceContainerHigh
 
+                // Click to open it (its default action, or its app).
+                StateLayer {
+                    radius: card.radius
+                    onClicked: Notifs.open(card.n)
+                }
+
                 Row {
                     id: body
                     x: 14
@@ -244,6 +250,47 @@ Column {
                             maximumLineCount: 3
                             font.pixelSize: 13
                             color: Theme.fgSurfaceVariant
+                        }
+                        Flow {
+                            width: parent.width
+                            spacing: 8
+                            topPadding: 6
+                            visible: Notifs.actionsOf(card.n).length > 0
+                            Repeater {
+                                model: Notifs.actionsOf(card.n)
+                                delegate: Item {
+                                    id: act
+                                    required property var modelData
+                                    width: Math.min(actText.implicitWidth, 300) + 28
+                                    height: 32
+                                    Rectangle {
+                                        id: actBg
+                                        anchors.fill: parent
+                                        radius: actArea.containsMouse ? 10 : 16
+                                        color: Theme.secondaryContainer
+                                        Behavior on radius { Anim { spec: Motion.spatialFast } }
+                                    }
+                                    Txt {
+                                        id: actText
+                                        anchors.centerIn: parent
+                                        width: parent.width - 28
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: act.modelData.text
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        color: Theme.fgSecondaryContainer
+                                    }
+                                    StateLayer {
+                                        id: actArea
+                                        radius: actBg.radius
+                                        tint: Theme.fgSecondaryContainer
+                                        onClicked: {
+                                            act.modelData.invoke();
+                                            Ui.closePopups();
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -52,6 +52,12 @@ Item {
         radius: root.radius
         color: root.mix(root.fromColor, root.toColor, Math.min(1, root.progress * 2.5))
     }
+    // A click on the panel itself (between its controls) stays in the panel, rather than
+    // reaching the click-outside-to-close area behind it.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+    }
     // An opaque rim over the edge of KWin's blur area, whose rounded corners are stepped (see
     // BlurShape, which keeps that area 2 px inside).
     property real rim: Config.s.blur ? 3.5 : 0

@@ -19,7 +19,8 @@ tap open Bloom's launcher and turns off Plasma's splash; `disable` restores the 
 (`~/.local/state/bloom/session.json`). If Bloom crashes 5 times within a minute, systemd runs
 `disable` so you're never left without a desktop. Before restarting it after an edit, check the
 config loads with `scripts/check.sh` (add `--page windows shot.png` for a screenshot of a Settings
-page). It runs Bloom in a throwaway session; never run a second `qs -p` on the desktop itself,
+page, or `--run test.sh` to script a session: `scripts/ei-input.py` clicks, hovers and types
+in it through KWin's libei input, and `$SHOT file.png` takes a screenshot). It runs Bloom in a throwaway session; never run a second `qs -p` on the desktop itself,
 since its bridge would take over Bloom's KWin script.
 
 Apps started from the dock or launcher each run in their own systemd scope (`app.slice`), as

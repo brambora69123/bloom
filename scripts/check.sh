@@ -4,6 +4,9 @@
 #   scripts/check.sh                       prints QML errors and warnings; exit 1 if the config failed
 #   scripts/check.sh --page windows a.png  also opens Bloom Settings on that page (style, motion,
 #                                          panels, windows, about) and saves a screenshot of it
+#   scripts/check.sh --run test.sh         runs test.sh once Bloom is up (for up to 40 s), with
+#                                          $BLOOM (this repo) and $SHOT (spectacle command) set;
+#                                          scripts/ei-input.py clicks and types in the session
 #
 # Bloom runs in a throwaway session: an invisible (virtual) KWin, its own D-Bus bus, and a
 # temporary home with copies of your settings and colours. So the check can't show a second
@@ -16,10 +19,22 @@ chmod 700 "$tmp/run"
 cp "$HOME/.config/bloom/settings.json" "$tmp/.config/bloom/" 2>/dev/null
 cp "$HOME/.cache/bloom/colors.json" "$tmp/.cache/bloom/" 2>/dev/null
 
-page=""; shot=""
+page=""; shot=""; test=""
 if [ "$1" = "--page" ]; then page=$2; shot=$(realpath -m "$3"); fi
+if [ "$1" = "--run" ]; then test=$(realpath "$2"); fi
 
-if [ -n "$page" ]; then
+if [ -n "$test" ]; then
+    cat > "$tmp/inner.sh" <<EOF
+#!/bin/sh
+export BLOOM="$dir"
+export SHOT="spectacle -b -n -f -o"
+timeout 45 qs -p "$dir" &
+sleep 4
+timeout 40 sh "$test"
+kill %1
+wait
+EOF
+elif [ -n "$page" ]; then
     cat > "$tmp/inner.sh" <<EOF
 #!/bin/sh
 timeout 12 qs -p "$dir" &
@@ -39,7 +54,7 @@ chmod +x "$tmp/inner.sh"
 
 HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share" \
 XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
-    timeout 30 dbus-run-session -- kwin_wayland --virtual --width 1920 --height 1080 --socket bloom-check \
+    timeout 60 dbus-run-session -- kwin_wayland --virtual --width 1920 --height 1080 --socket bloom-check \
     --no-lockscreen --exit-with-session "$tmp/inner.sh" >"$tmp/log" 2>&1
 
 # Bloom's own problems only (not KWin's or Qt's noise about the throwaway session).

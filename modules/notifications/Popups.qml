@@ -66,7 +66,7 @@ PanelWindow {
             transformOrigin: Item.Top
 
             Timer {
-                running: card.n && card.n.urgency !== NotificationUrgency.Critical && !hover.containsMouse
+                running: card.n && card.n.urgency !== NotificationUrgency.Critical && !hover.hovered
                 interval: card.n && card.n.expireTimeout > 0 ? card.n.expireTimeout : 6000
                 onTriggered: Notifs.dismiss(card.n)
             }
@@ -76,6 +76,14 @@ PanelWindow {
                 radius: 28
                 rim: Config.s.blur ? 3.5 : 0
                 color: Theme.panelStrong
+            }
+            // Click the notification to open it (under the buttons, which take their own clicks).
+            StateLayer {
+                radius: 28
+                onClicked: Notifs.open(card.n)
+            }
+            HoverHandler {
+                id: hover        // holds the time-out while the pointer is on the card
             }
 
             Row {
@@ -150,13 +158,13 @@ PanelWindow {
                     Row {
                         spacing: 8
                         topPadding: 6
-                        visible: (card.n?.actions?.length ?? 0) > 0
+                        visible: Notifs.actionsOf(card.n).length > 0
                         Repeater {
-                            model: card.n?.actions ?? []
+                            model: Notifs.actionsOf(card.n)
                             delegate: Item {
                                 id: act
                                 required property var modelData
-                                width: actText.implicitWidth + 28
+                                width: Math.min(actText.implicitWidth, 260) + 28
                                 height: 34
                                 Rectangle {
                                     id: actBg
@@ -168,6 +176,8 @@ PanelWindow {
                                 Txt {
                                     id: actText
                                     anchors.centerIn: parent
+                                    width: parent.width - 28
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: act.modelData.text
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
@@ -185,12 +195,6 @@ PanelWindow {
                 }
             }
 
-            MouseArea {
-                id: hover
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-            }
             IconButton {
                 anchors.right: parent.right
                 anchors.top: parent.top
