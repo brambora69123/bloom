@@ -13,6 +13,54 @@ Singleton {
     readonly property string current: Config.s.wallpaper || plasmaWallpaper
     property var list: []
 
+    // Blurred copies of the wallpaper for the bar and dock, one per screen size
+    // (scripts/backdrop.py): { "1920x1080": "file:///…png" }.
+    property var backdrops: ({})
+    readonly property var screenSizes: Quickshell.screens.map(s => Math.round(s.width) + "x" + Math.round(s.height)).filter((v, i, a) => a.indexOf(v) === i)
+    // "" while blur is off, or while Plasma draws the wallpaper (then KWin blurs instead).
+    function backdrop(screen) {
+        if (!screen || !Config.s.blur || Bridge.plasmashell)
+            return "";
+        return backdrops[Math.round(screen.width) + "x" + Math.round(screen.height)] ?? "";
+    }
+    readonly property string backdropKey: current + "|" + screenSizes.join(",")
+    onBackdropKeyChanged: backdropTimer.restart()
+    Timer {
+        id: backdropTimer
+        interval: 50
+        running: true
+        onTriggered: {
+            if (!root.current)
+                return;
+            if (blurGen.running) {
+                restart();
+                return;
+            }
+            const args = ["python3", Quickshell.shellDir + "/scripts/backdrop.py", "--image", root.current];
+            for (const s of root.screenSizes)
+                args.push("--size", s);
+            blurGen.command = args;
+            blurGen.running = true;
+        }
+    }
+    Process {
+        id: blurGen
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const b = {};
+                for (const line of text.split("\n")) {
+                    const i = line.indexOf(" ");
+                    if (i > 0)
+                        b[line.slice(0, i)] = "file://" + line.slice(i + 1);
+                }
+                root.backdrops = b;
+            }
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn(line)
+        }
+    }
+
     function set(path) {
         Config.s.wallpaper = path;
         if (Bridge.plasmashell)

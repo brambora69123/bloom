@@ -33,7 +33,7 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur && win.shown ? blur : null
     Region {
         id: blur
-        BlurShape { target: card; cornerRadius: card.radius }
+        BlurShape { target: card; cornerRadius: card.radius; inset: 2 }
     }
 
     function show(k) {
@@ -80,6 +80,7 @@ PanelWindow {
 
     Pill {
         id: card
+        rim: Config.s.blur ? 3.5 : 0
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width
         height: 64

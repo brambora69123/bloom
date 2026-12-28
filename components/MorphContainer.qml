@@ -52,6 +52,17 @@ Item {
         radius: root.radius
         color: root.mix(root.fromColor, root.toColor, Math.min(1, root.progress * 2.5))
     }
+    // An opaque rim over the edge of KWin's blur area, whose rounded corners are stepped (see
+    // BlurShape, which keeps that area 2 px inside).
+    property real rim: Config.s.blur ? 3.5 : 0
+    Rectangle {
+        anchors.fill: parent
+        visible: root.rim > 0
+        radius: root.radius
+        color: "transparent"
+        border.width: root.rim
+        border.color: Qt.rgba(bg.color.r, bg.color.g, bg.color.b, 1)
+    }
     Item {
         anchors.fill: parent
         clip: true

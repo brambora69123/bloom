@@ -21,6 +21,8 @@ PanelWindow {
     screen: modelData
 
     readonly property int barH: 10 + Theme.pillHeight
+    readonly property string backdrop: Wallpaper.backdrop(screen)
+    readonly property size screenSize: Qt.size(screen?.width ?? 0, screen?.height ?? 0)
     property bool expanded: Ui.popupOpen || collapse.running
 
     anchors {
@@ -48,16 +50,18 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur ? blurRegion : null
     Region {
         id: blurRegion
-        BlurShape { target: left; cornerRadius: left.height / 2 }
-        BlurShape { target: clock; cornerRadius: clock.height / 2 }
-        BlurShape { target: status; cornerRadius: status.height / 2 }
-        BlurShape { target: tray; cornerRadius: tray.height / 2 }
-        BlurShape { target: qsBox.shown ? qsBox : null; cornerRadius: qsBox.radius }
-        BlurShape { target: centerBox.shown ? centerBox : null; cornerRadius: centerBox.radius }
-        BlurShape { target: clipBox.shown ? clipBox : null; cornerRadius: clipBox.radius }
-        BlurShape { target: trayBox.shown ? trayBox : null; cornerRadius: trayBox.radius }
-        BlurShape { target: launcherBox.shown ? launcherBox : null; cornerRadius: launcherBox.radius }
-        BlurShape { target: menuBox.shown ? menuBox : null; cornerRadius: menuBox.radius }
+        // The pills draw their own frosted backdrop (Pill.backdrop); KWin blurs only while
+        // that isn't available (e.g. Plasma draws the wallpaper).
+        BlurShape { target: win.backdrop ? null : left; cornerRadius: left.height / 2 }
+        BlurShape { target: win.backdrop ? null : clock; cornerRadius: clock.height / 2 }
+        BlurShape { target: win.backdrop ? null : status; cornerRadius: status.height / 2 }
+        BlurShape { target: win.backdrop ? null : tray; cornerRadius: tray.height / 2 }
+        BlurShape { target: qsBox.shown ? qsBox : null; cornerRadius: qsBox.radius; inset: 2 }
+        BlurShape { target: centerBox.shown ? centerBox : null; cornerRadius: centerBox.radius; inset: 2 }
+        BlurShape { target: clipBox.shown ? clipBox : null; cornerRadius: clipBox.radius; inset: 2 }
+        BlurShape { target: trayBox.shown ? trayBox : null; cornerRadius: trayBox.radius; inset: 2 }
+        BlurShape { target: launcherBox.shown ? launcherBox : null; cornerRadius: launcherBox.radius; inset: 2 }
+        BlurShape { target: menuBox.shown ? menuBox : null; cornerRadius: menuBox.radius; inset: 2 }
     }
 
     Connections {
@@ -103,21 +107,33 @@ PanelWindow {
 
         LeftPill {
             id: left
+            backdrop: win.backdrop
+            screenSize: win.screenSize
+            screenPos: Qt.point(x, y)
             x: Theme.edge + 2
             y: 10
         }
         ClockPill {
             id: clock
+            backdrop: win.backdrop
+            screenSize: win.screenSize
+            screenPos: Qt.point(x, y)
             x: Math.round((win.width - width) / 2)
             y: 10
         }
         StatusPill {
             id: status
+            backdrop: win.backdrop
+            screenSize: win.screenSize
+            screenPos: Qt.point(x, y)
             x: win.width - width - Theme.edge - 2
             y: 10
         }
         TrayPill {
             id: tray
+            backdrop: win.backdrop
+            screenSize: win.screenSize
+            screenPos: Qt.point(x, y)
             x: status.x - width - 8
             y: 10
             onMenuRequested: (item, x) => Ui.openTrayMenu(item, x)

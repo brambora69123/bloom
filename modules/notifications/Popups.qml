@@ -32,10 +32,10 @@ PanelWindow {
     Region {
         id: blur
         // One per card (at most 4 are shown), so the gaps between cards stay clear.
-        BlurShape { target: list.count > 0 && list.contentHeight > 0 ? list.itemAtIndex(0) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
-        BlurShape { target: list.count > 1 && list.contentHeight > 0 ? list.itemAtIndex(1) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
-        BlurShape { target: list.count > 2 && list.contentHeight > 0 ? list.itemAtIndex(2) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
-        BlurShape { target: list.count > 3 && list.contentHeight > 0 ? list.itemAtIndex(3) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 0 && list.contentHeight > 0 ? list.itemAtIndex(0) : null; cornerRadius: 28; inset: 2; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 1 && list.contentHeight > 0 ? list.itemAtIndex(1) : null; cornerRadius: 28; inset: 2; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 2 && list.contentHeight > 0 ? list.itemAtIndex(2) : null; cornerRadius: 28; inset: 2; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 3 && list.contentHeight > 0 ? list.itemAtIndex(3) : null; cornerRadius: 28; inset: 2; offsetX: list.x; offsetY: list.y - list.contentY }
     }
 
     ListView {
@@ -74,6 +74,7 @@ PanelWindow {
             Pill {
                 anchors.fill: parent
                 radius: 28
+                rim: Config.s.blur ? 3.5 : 0
                 color: Theme.panelStrong
             }
 

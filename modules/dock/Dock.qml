@@ -141,7 +141,7 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur ? blur : null
     Region {
         id: blur
-        BlurShape { target: dock; cornerRadius: dock.radius }
+        BlurShape { target: dock.backdrop ? null : dock; cornerRadius: dock.radius }
     }
 
     Pill {
@@ -152,6 +152,10 @@ PanelWindow {
         width: row.width + 24
         height: 68
         radius: 28
+        // Frosted glass from the blurred wallpaper (the window is centred at the bottom).
+        backdrop: Wallpaper.backdrop(win.screen)
+        screenSize: Qt.size(win.screen?.width ?? 0, win.screen?.height ?? 0)
+        screenPos: Qt.point(((win.screen?.width ?? 0) - win.width) / 2 + x, (win.screen?.height ?? 0) - win.height + y)
         Behavior on width { Anim { spec: Motion.spatial } }
 
         Item {
