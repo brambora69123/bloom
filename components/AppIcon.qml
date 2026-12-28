@@ -53,6 +53,7 @@ Item {
         size: Math.round(root.width * 0.5)
         fill: 1
         weight: 500
+        vector: true
         color: root.ink
     }
 
@@ -78,6 +79,7 @@ Item {
         text: root.glyph.kind === "mono" ? root.glyph.value : ""
         font.pixelSize: Math.round(root.width * (text.length > 1 ? 0.36 : 0.44))
         font.weight: Font.Bold
+        renderType: Text.CurveRendering   // sharp when the icon grows on hover
         rond: 100
         wdth: text.length > 1 ? 90 : 100
         color: root.ink

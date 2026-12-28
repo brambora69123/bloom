@@ -4,6 +4,7 @@
 #   scripts/check.sh                       prints QML errors and warnings; exit 1 if the config failed
 #   scripts/check.sh --page windows a.png  also opens Bloom Settings on that page (style, motion,
 #                                          panels, windows, about) and saves a screenshot of it
+#   CHECK_SCALE=2 scripts/check.sh ...    the same on a 4K screen at 200% (logical size stays 1920×1080)
 #   scripts/check.sh --run test.sh         runs test.sh once Bloom is up (for up to 40 s), with
 #                                          $BLOOM (this repo) and $SHOT (spectacle command) set;
 #                                          scripts/ei-input.py clicks and types in the session
@@ -18,6 +19,15 @@ mkdir -p "$tmp/.config/bloom" "$tmp/.cache/bloom" "$tmp/.local/share" "$tmp/.loc
 chmod 700 "$tmp/run"
 cp "$HOME/.config/bloom/settings.json" "$tmp/.config/bloom/" 2>/dev/null
 cp "$HOME/.cache/bloom/colors.json" "$tmp/.cache/bloom/" 2>/dev/null
+
+# KWin takes a virtual screen's scale from its saved display config, not from --scale.
+scale=${CHECK_SCALE:-1}
+cat > "$tmp/.config/kwinoutputconfig.json" <<EOF
+[{"name": "outputs", "data": [{"connectorName": "Virtual-0", "scale": $scale, "transform": "Normal",
+  "mode": {"basic": {"width": $((1920 * scale)), "height": $((1080 * scale)), "refreshRate": 60000}, "flags": 1}}]},
+ {"name": "setups", "data": [{"lidClosed": false, "outputs": [{"enabled": true, "outputIndex": 0,
+  "position": {"x": 0, "y": 0}, "priority": 0, "replicationSource": ""}]}]}]
+EOF
 
 page=""; shot=""; test=""
 if [ "$1" = "--page" ]; then page=$2; shot=$(realpath -m "$3"); fi
@@ -54,7 +64,8 @@ chmod +x "$tmp/inner.sh"
 
 HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share" \
 XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
-    timeout 60 dbus-run-session -- kwin_wayland --virtual --width 1920 --height 1080 --socket bloom-check \
+    timeout 60 dbus-run-session -- kwin_wayland --virtual --width $((1920 * scale)) --height $((1080 * scale)) \
+    --socket bloom-check \
     --no-lockscreen --exit-with-session "$tmp/inner.sh" >"$tmp/log" 2>&1
 
 # Bloom's own problems only (not KWin's or Qt's noise about the throwaway session).
