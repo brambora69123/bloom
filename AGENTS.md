@@ -96,8 +96,8 @@ journalctl --user -u bloom -n 50         # 3. look for ERROR / WARN lines from y
   python3 "$BLOOM/scripts/ei-input.py" click 960 20 sleep 0.8 shell "$SHOT /tmp/clock.png"   # the clock pill
   python3 "$BLOOM/scripts/ei-input.py" move 960 1033 sleep 0.6 shell "$SHOT /tmp/hover.png"     # hover the dock
   ```
-  `ei-input.py` sends real pointer and keyboard events through KWin's libei (coordinates in logical px; keys are evdev codes, 56 = Alt, 15 = Tab, 125 = Meta). Use it to test clicks, hovers and drags instead of asking the user to try them.
-- **Other knobs:** `CHECK_SETTINGS=file.json` uses other settings, `CHECK_PREPARE=prep.sh` configures the test KWin before it starts, `CHECK_TIME=60` gives a `--run` script longer. Nested KWin logs (`print`, `console.warn` in KWin scripts) only reach stderr with `QT_FORCE_STDERR_LOGGING=1`.
+  `ei-input.py` sends real pointer and keyboard events through KWin's libei (coordinates in logical px; keys are evdev codes, 56 = Alt, 15 = Tab, 104 = PgUp, 125 = Meta, so `key 125+104` maximises the active window). Use it to test clicks, hovers and drags instead of asking the user to try them. Keep a hover sequence (enter, then leave) inside **one** `ei-input.py` call and take screenshots with its `shell` command: each call is a new virtual device, and KWin doesn't reliably send the pointer leave for the first move of a new device.
+- **Other knobs:** `CHECK_SETTINGS=file.json` uses other settings, `CHECK_PREPARE=prep.sh` configures the test KWin before it starts, `CHECK_TIME=60` gives a `--run` script longer, `CHECK_LOG=file.log` keeps the whole session log (your `console.warn` debugging lines; `check.sh` itself prints only errors). Nested KWin logs (`print`, `console.warn` in KWin scripts) only reach stderr with `QT_FORCE_STDERR_LOGGING=1`.
 - **The live desktop:** for popups use `qs -c bloom ipc call bloom capture /tmp/x.png`, because Spectacle takes focus and closes them. Use `spectacle -b -n -f -o /tmp/x.png` for the whole screen.
 
 ### Per-part notes
@@ -110,7 +110,15 @@ journalctl --user -u bloom -n 50         # 3. look for ERROR / WARN lines from y
   Scripted effects only take named `QEasingCurve` types, so springs are approximated with OutBack, OutQuint and OutCubic.
 - **Lock screen (`lockscreen/`):** it's a copy, so run `scripts/session.py parts` after editing, then preview it with `timeout 120 /usr/lib/kscreenlocker_greet --testing --shell dev.bloom.shell`. It runs inside KDE's greeter and can't read Bloom's files; its colours come from the generated `Palette.js` (gitignored).
 - **Alt+Tab (`switcher/`):** KWin loads it when the switcher opens, and it can't be opened programmatically. In `check.sh --run`, open a few windows, point the test KWin at the layout (a `CHECK_PREPARE` script that links `switcher/` to `$XDG_DATA_HOME/kwin/tabbox/bloom` and sets kwinrc `[TabBox] LayoutName=bloom` and `HighlightWindows=false` with `kwriteconfig6`; otherwise KWin dims every window but the selected one), then hold Alt and tap Tab: `ei-input.py down 56 key 15 sleep 1 shell "$SHOT /tmp/alt-tab.png" up 56`.
-- **Decoration (`decoration/`):** C++ against KDecoration3. Rebuild and install with `decoration/rebuild.sh`. Try changes in a nested KWin before installing, since a crashing decoration takes KWin down with it.
+- **Decoration (`decoration/`):** C++ against KDecoration3. Rebuild and install with `decoration/rebuild.sh`. Try changes in a nested KWin before installing, since a crashing decoration takes KWin down with it:
+  ```sh
+  (cd decoration && BUILDDIR=/tmp/deco PKGDEST=/tmp/deco makepkg -f)      # build only, no root
+  mkdir /tmp/deco/root && bsdtar -xf /tmp/deco/bloom-decoration-*.pkg.tar.zst -C /tmp/deco/root
+  # prep.sh: kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library dev.bloom.decoration
+  QT_PLUGIN_PATH=/tmp/deco/root/usr/lib/qt6/plugins CHECK_PREPARE=prep.sh scripts/check.sh --run test.sh
+  ```
+  KWin loads a decoration plugin once and never unloads it, so an installed rebuild only shows up after the user signs out and in again; tell them. The decoration reads its options (corner radius, title bar height, colours) from Bloom's files and applies changes live.
+- **Window buttons in GTK apps:** KDE's GTK bridge (kded's gtkconfig) draws GTK's title bar buttons (`~/.config/gtk-3.0/assets`, loaded by `window-decorations-gtk-module`) from the KWin decoration, but only knows Breeze, Oxygen and Aurorae. So `kde-colors.py` writes an Aurorae-style button set in Bloom's colours to `~/.local/share/aurorae/themes/bloom-gtk-buttons/` before each colour change, and `session.py` sets kwinrc `[org.kde.kdecoration2] theme=__aurorae__svg__bloom-gtk-buttons` (with `--notify`, or kded never notices). Chromium browsers in GTK mode use the same images.
 - **App icon symbols:** when you add a Material Symbol to `services/Glyphs.qml`, rebuild the font:
   ```sh
   QT_QPA_PLATFORM=offscreen python3 scripts/icon-font.py
@@ -137,6 +145,8 @@ journalctl --user -u bloom -n 50         # 3. look for ERROR / WARN lines from y
 **Apps and windows**
 - Apps launch through `systemd-run --user --scope --slice=app.slice` (`Apps.spawn`), never `DesktopEntry.execute()`, which would put them inside `bloom.service` so that restarting Bloom kills them.
 - KWin's own internal windows (tooltips, the edge-maximise outline) report `normalWindow = true` with an empty class and pid -1. `isTask()` in `kwin-bridge.js` filters them out by `popupWindow`, `outline` and class.
+- Layer-shell surfaces (Bloom's own bar, dock and wallpaper) also report `normalWindow = true`, with class `quickshell`. Tell apps' windows apart by `w.layer`: 1 below, 2 normal, 4 keep-above, 6 fullscreen (Bloom's surfaces are 0 and 3).
+- An exception anywhere at the top level of `kwin-bridge.js` (e.g. `.connect` on a signal this KWin doesn't have, like `workspace.showingDesktopChanged` in 6.8) stops the whole script, and with it the dock and every shortcut. Probe an API with a throwaway script that `print()`s what you need: `id=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/probe.js probe)`, `qdbus6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run`, read it in `journalctl --user`, then `qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript probe`.
 
 **Plasma integration**
 - Plasma 6 binds the Meta tap in kglobalaccel (plasmashell's "activate application launcher"), not in kwinrc. `session.py` moves it to Bloom's launcher action.

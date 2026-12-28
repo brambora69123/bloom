@@ -33,7 +33,7 @@ NAME = IFACE = "dev.bloom.Bridge"
 PATH = "/Bridge"
 SCRIPT = "bloom-bridge"
 SCRIPT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kwin-bridge.js")
-KWIN_CMDS = {"snapshot", "activate", "minimize", "toggle", "close", "desktop"}
+KWIN_CMDS = {"snapshot", "activate", "minimize", "toggle", "close", "desktop", "dockArea"}
 
 
 def emit(obj):

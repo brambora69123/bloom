@@ -139,6 +139,61 @@ def write_palette(c, dark):
     os.replace(path + ".tmp", path)
 
 
+# Window buttons for apps that draw their own title bars through GTK (GTK apps, Chromium
+# browsers in their GTK mode). KDE's GTK bridge (kde-gtk-config) turns the buttons of the
+# current KWin decoration into GTK's button images, but only knows Breeze, Oxygen and Aurorae
+# themes: so Bloom keeps an Aurorae-style button set here, in its own colours, and session.py
+# names it as the decoration theme (Bloom's decoration ignores the name). It has no
+# metadata.desktop, so it never shows up as a decoration of its own.
+GTK_BUTTONS = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "aurorae/themes/bloom-gtk-buttons")
+
+GLYPHS = {   # in a 30 × 30 button, as in decoration/src/decoration.cpp
+    "minimize": '<line x1="10" y1="15" x2="20" y2="15"/>',
+    "maximize": '<rect x="10" y="10" width="10" height="10" rx="2" ry="2"/>',
+    "restore": '<rect x="10" y="12.5" width="7.5" height="7.5" rx="1.6" ry="1.6"/>'
+               '<path d="M12.5 10 L18.5 10 Q20 10 20 11.5 L20 17.5"/>',
+    "close": '<line x1="10.5" y1="10.5" x2="19.5" y2="19.5"/><line x1="19.5" y1="10.5" x2="10.5" y2="19.5"/>',
+}
+
+
+def mix(a, b, t):
+    ca, cb = (int(x.lstrip("#")[-6:], 16) for x in (a, b))
+    return "#%02x%02x%02x" % tuple(round(((ca >> s) & 255) + (((cb >> s) & 255) - ((ca >> s) & 255)) * t)
+                                   for s in (16, 8, 0))
+
+
+def write_gtk_buttons(c):
+    """close/maximize/minimize/restore.svg with the four states KDE's GTK bridge reads."""
+    os.makedirs(GTK_BUTTONS, exist_ok=True)
+    button, fg, strong = c["surfaceContainerHighest"], c["onSurfaceVariant"], c["onSurface"]
+    for name, glyph in GLYPHS.items():
+        close = name == "close"
+        hover_bg = c["error"] if close else mix(button, strong, 0.10)
+        hover_fg = c["onError"] if close else strong
+        states = {
+            # state: (background, glyph, corner radius, scale, opacity of bg / glyph)
+            "active-center": (button, fg, 15, 1.0, 1.0, 1.0),
+            "hover-center": (hover_bg, hover_fg, 10, 1.0, 1.0, 1.0),
+            "pressed-center": (hover_bg, hover_fg, 10, 0.88, 1.0, 1.0),
+            "inactive-center": (button, fg, 15, 1.0, 0.55, 0.7),
+        }
+        groups = []
+        for sid, (bg, ink, r, k, bg_a, ink_a) in states.items():
+            t = 15 * (1 - k)
+            groups.append(
+                f'<g id="{sid}"><rect width="30" height="30" fill="#000000" fill-opacity="0"/>'
+                f'<g transform="translate({t:.2f} {t:.2f}) scale({k})">'
+                f'<rect width="30" height="30" rx="{r}" ry="{r}" fill="{bg}" fill-opacity="{bg_a}"/>'
+                f'<g fill="none" stroke="{ink}" stroke-opacity="{ink_a}" stroke-width="1.9" '
+                f'stroke-linecap="round" stroke-linejoin="round">{glyph}</g></g></g>')
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">'
+               + "".join(groups) + "</svg>\n")
+        path = os.path.join(GTK_BUTTONS, name + ".svg")
+        with open(path + ".tmp", "w") as f:
+            f.write(svg)
+        os.replace(path + ".tmp", path)
+
+
 def load_colors():
     """Bloom's colours; before Bloom has made any (a fresh install), its default seed colour's."""
     try:
@@ -168,6 +223,8 @@ def main():
     c["_positive"] = harmonized("#2e9e5b", seed, 80 if dark else 40)
     c["_neutral"] = harmonized("#e3a008", seed, 80 if dark else 40)
     write_palette(c, dark)
+    # Before the new colour scheme goes out: KDE redraws GTK's buttons when it does.
+    write_gtk_buttons(c)
     if args.palette_only:
         return
 

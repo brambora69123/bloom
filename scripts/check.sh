@@ -14,6 +14,7 @@
 #   CHECK_PREPARE=prep.sh      run prep.sh inside the temporary home before KWin starts
 #                              (e.g. kwriteconfig6 for the test KWin); $BLOOM is set
 #   CHECK_TIME=40              seconds a --run script may take
+#   CHECK_LOG=file.log         keep the whole session log (Bloom's console.log/warn, KWin's output)
 #
 # Bloom runs in a throwaway session: an invisible (virtual) KWin, its own D-Bus bus, and a
 # temporary home with copies of your settings and colours. So the check can't show a second
@@ -80,6 +81,8 @@ XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
     timeout $((time + 20)) dbus-run-session -- kwin_wayland --virtual --width $((1920 * scale)) --height $((1080 * scale)) \
     --socket bloom-check \
     --no-lockscreen --exit-with-session "$tmp/inner.sh" >"$tmp/log" 2>&1
+
+[ -n "$CHECK_LOG" ] && cp "$tmp/log" "$CHECK_LOG"
 
 # App icons draw their symbols from assets/BloomSymbols.ttf, built from services/Glyphs.qml.
 python3 "$dir/scripts/icon-font.py" --check || echo "WARN: app icon font is out of date"

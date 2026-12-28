@@ -199,7 +199,7 @@ FloatingWindow {
         property real textX: icon ? 58 : 20
         default property alias control: slot.data
         width: parent?.width ?? 0
-        height: Math.max(64, slot.childrenRect.height + 20)
+        height: Math.max(64, slot.childrenRect.height + 20, textCol.implicitHeight + 24)
         Icon {
             id: rowIcon
             visible: sr.icon.length > 0
@@ -210,6 +210,7 @@ FloatingWindow {
             color: Theme.fgSurfaceVariant
         }
         Column {
+            id: textCol
             x: sr.textX
             width: slot.x - x - 16
             anchors.verticalCenter: parent.verticalCenter
@@ -602,6 +603,22 @@ FloatingWindow {
                 }
             }
 
+            H2 { text: "Dock" }
+            Card {
+                SettingRow {
+                    icon: "dock_to_bottom"
+                    label: "Show the dock"
+                    sub: Config.s.dockMode === "always" ? "Always there; windows stop above it."
+                       : Config.s.dockMode === "dodge" ? "Slides away when a window needs the room. Point at the bottom edge to bring it back."
+                       : "Hidden until you point at the bottom edge of the screen."
+                    Segmented {
+                        options: [{ value: "always", label: "Always" }, { value: "dodge", label: "Dodge windows" }, { value: "hide", label: "Auto-hide" }]
+                        current: Config.s.dockMode
+                        onSelected: v => Config.s.dockMode = v
+                    }
+                }
+            }
+
             H2 { text: "Pinned apps" }
             Card {
                 Repeater {
@@ -805,6 +822,18 @@ FloatingWindow {
                 Divider { visible: Windows.active }
                 SettingRow {
                     visible: Windows.active
+                    icon: "height"
+                    label: "Title bar height"
+                    sub: Config.s.titleBar === "compact" ? "36 px, for more room" : "46 px"
+                    Segmented {
+                        options: [{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]
+                        current: Config.s.titleBar
+                        onSelected: v => Config.s.titleBar = v   // the decoration picks this up by itself
+                    }
+                }
+                Divider { visible: Windows.active }
+                SettingRow {
+                    visible: Windows.active
                     icon: "rounded_corner"
                     label: "Corner radius"
                     sub: Config.s.windowRadius + " px"
@@ -836,7 +865,7 @@ FloatingWindow {
                 wrapMode: Text.WordWrap
                 color: Theme.fgSurfaceVariant
                 font.pixelSize: 13
-                text: "Apps that draw their own title bar (Chromium, Electron apps like Discord) keep their own; in Chromium-based browsers, turn on \u201cUse system title bar and borders\u201d to get Bloom's."
+                text: "Apps that draw their own title bar keep it. GTK apps get Bloom's window buttons, and so do Chromium-based browsers using the GTK theme (their Settings → Appearance); “Use system title bar and borders” there gives them Bloom's whole title bar."
             }
         }
     }

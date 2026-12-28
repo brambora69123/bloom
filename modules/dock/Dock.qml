@@ -9,6 +9,10 @@ import qs.services
 // minimise; middle-click for a new window; right-click for the app's menu. Drag an icon to
 // reorder the pinned apps, drag a running app in among them to pin it, or pull a pinned app
 // up off the dock to unpin it.
+//
+// It can also get out of the way (Bloom Settings → Panels & dock): "dodge" slides it away while
+// a window overlaps it (the KWin bridge reports that), "hide" keeps it away; either way, the
+// pointer at the bottom edge under it brings it back.
 PanelWindow {
     id: win
 
@@ -38,6 +42,63 @@ PanelWindow {
     readonly property var pinnedKeys: Object.keys(groups).filter(k => groups[k].pinned)
     readonly property var runningKeys: Object.keys(groups).filter(k => !groups[k].pinned)
     readonly property var allKeys: pinnedKeys.concat(runningKeys)
+
+    // ---- out of the way
+    readonly property string mode: Config.s.dockMode      // "always" | "dodge" | "hide"
+    readonly property bool covered: mode !== "always" && (Bridge.dockCovered[screen?.name ?? ""] ?? false)
+    // Held open while you drag an icon or use its menu.
+    readonly property bool busy: dragKey !== "" || (Ui.appMenu?.from === "dock" && Ui.appMenu?.screen === (screen?.name ?? ""))
+    property bool revealed: false                          // the pointer brought it back
+    readonly property bool hidden: mode !== "always" && !revealed && !busy && (mode === "hide" || covered)
+    property real slide: hidden ? 1 : 0                    // 0 shown … 1 below the screen edge
+    Behavior on slide { Anim { spec: Motion.spatial } }
+
+    // Where the dock sits on the screen, so KWin can tell us when a window overlaps it.
+    readonly property var area: mode === "always" || !screen ? null : ({
+        x: screen.x + Math.round((screen.width - rowWidth - 24) / 2),
+        y: screen.y + screen.height - dock.height - Theme.edge,
+        width: Math.round(rowWidth + 24),
+        height: dock.height + Theme.edge
+    })
+    readonly property string screenName: screen?.name ?? ""
+    onAreaChanged: areaSync.restart()
+    Timer {
+        id: areaSync
+        interval: 120
+        onTriggered: Bridge.setDockArea(win.screenName, win.area)
+    }
+    Component.onCompleted: areaSync.start()
+    Component.onDestruction: Bridge.setDockArea(screenName, null)
+
+    HoverHandler { id: hover }
+    Timer {
+        id: showTimer
+        interval: 150     // a moment at the edge, so passing by doesn't pop it up
+        onTriggered: win.revealed = true
+    }
+    Timer {
+        id: hideTimer
+        interval: 700
+        onTriggered: win.revealed = false
+    }
+    Connections {
+        target: hover
+        function onHoveredChanged() {
+            if (hover.hovered) {
+                hideTimer.stop();
+                if (!win.revealed)
+                    showTimer.restart();
+            } else {
+                showTimer.stop();
+                hideTimer.restart();
+            }
+        }
+    }
+    // After a menu or a drag, stay a moment longer instead of vanishing at once.
+    onBusyChanged: if (!busy && !hover.hovered) {
+        revealed = true;
+        hideTimer.restart();
+    }
 
     // ---- drag to reorder
     readonly property int step: 58          // icon slot (50) + spacing (8)
@@ -102,6 +163,7 @@ PanelWindow {
     // Meta+1…9 act like clicking the Nth dock app.
     Connections {
         target: Bridge
+        function onScriptReady() { areaSync.restart(); }
         function onDockRequested(index) {
             if (win.modelData !== Quickshell.screens[0])
                 return;
@@ -135,29 +197,38 @@ PanelWindow {
     readonly property int tipMax: 300
     implicitWidth: dock.width + 2 * (tipMax / 2 + 12)
     implicitHeight: dock.height + Theme.edge + 52
-    exclusiveZone: dock.height + Theme.edge + 4
+    // Only a dock that's always there keeps windows above it; otherwise they get the full height.
+    exclusiveZone: mode === "always" ? dock.height + Theme.edge + 4 : 0
     color: "transparent"
 
     WlrLayershell.namespace: "bloom-dock"
     WlrLayershell.layer: WlrLayer.Top
 
-    mask: Region { item: dock }
+    // Input: the dock and the gap below it (so the pointer at the edge keeps it out), or while
+    // it's hidden a 1 px strip along the bottom edge under it.
+    mask: hidden ? edgeStrip : dockArea
+    Region { id: dockArea; x: dock.x; y: dock.y; width: dock.width; height: Math.max(0, win.height - dock.y) }
+    Region { id: edgeStrip; x: dock.x; y: win.height - 1; width: dock.width; height: 1 }
+
     BackgroundEffect.blurRegion: Config.s.blur ? blur : null
     Region {
         id: blur
-        BlurShape { target: dock.backdrop ? null : dock; cornerRadius: dock.radius }
+        BlurShape { target: dock.backdrop ? null : dock; cornerRadius: dock.radius; inset: win.covered ? 2 : 1 }
     }
 
     Pill {
         id: dock
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Theme.edge
+        anchors.bottomMargin: Theme.edge - win.slide * (height + Theme.edge + 24)
         width: row.width + 24
         height: 68
         radius: 28
-        // Frosted glass from the blurred wallpaper (the window is centred at the bottom).
-        backdrop: Wallpaper.backdrop(win.screen)
+        // Frosted glass from the blurred wallpaper (the window is centred at the bottom). In
+        // front of a window that would show the wallpaper, not the window: KWin blurs instead,
+        // with an opaque rim over its stepped edge (as pop-ups do).
+        backdrop: win.covered ? "" : Wallpaper.backdrop(win.screen)
+        rim: win.covered && Config.s.blur ? 3.5 : 0
         screenSize: Qt.size(win.screen?.width ?? 0, win.screen?.height ?? 0)
         screenPos: Qt.point(((win.screen?.width ?? 0) - win.width) / 2 + x, (win.screen?.height ?? 0) - win.height + y)
         Behavior on width { Anim { spec: Motion.spatial } }

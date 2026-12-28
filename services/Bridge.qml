@@ -15,6 +15,7 @@ Singleton {
     property string currentDesktop: ""
     readonly property int currentIndex: Math.max(0, desktops.findIndex(d => d.id === currentDesktop))
     readonly property var activeWindow: windows.find(w => w.active) ?? null
+    property var dockCovered: ({})     // screen name → a window overlaps that screen's dock
 
     property bool plasmashell: true
     property bool brightnessAvailable: false
@@ -31,6 +32,7 @@ Singleton {
     signal dockRequested(int index)
     signal layoutSwitched
     signal wallpaperRequested(string path)   // "Set as Wallpaper" from KDE apps
+    signal scriptReady                       // the KWin script (re)started: resend dock areas
 
     function send(obj) {
         if (proc.running)
@@ -41,6 +43,9 @@ Singleton {
     function minimize(id) { send({ cmd: "minimize", id: id }); }
     function close(id) { send({ cmd: "close", id: id }); }
     function switchDesktop(index) { send({ cmd: "desktop", index: index }); }
+    // Where a screen's dock sits ({ x, y, width, height } in global logical px), so KWin can say
+    // when a window overlaps it (dockCovered); null when the dock doesn't need to know.
+    function setDockArea(screen, area) { send({ cmd: "dockArea", screen: screen, area: area }); }
     function setBrightness(v) {
         brightness = v;
         send({ cmd: "brightness", value: v });
@@ -98,6 +103,12 @@ Singleton {
             break;
         case "dock":
             dockRequested(e.index);
+            break;
+        case "dockCovered":
+            dockCovered = e.screens;
+            break;
+        case "scriptReady":
+            scriptReady();
             break;
         case "keyboard": {
             const changed = layouts.length > 0 && e.current !== layoutIndex;

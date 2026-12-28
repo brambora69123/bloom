@@ -23,7 +23,7 @@
 #include <cmath>
 #include <vector>
 
-K_PLUGIN_FACTORY_WITH_JSON(BloomDecorationFactory, "bloom.json", registerPlugin<Bloom::Decoration>();)
+K_PLUGIN_FACTORY_WITH_JSON(BloomDecorationFactory, "bloom.json", registerPlugin<Bloom::Decoration>(); registerPlugin<Bloom::Button>();)
 
 namespace Bloom
 {
@@ -79,13 +79,19 @@ void Style::watch()
 void Style::load()
 {
     bool dark = true;
+    bool compact = false;
     qreal r = 20;
     QFile settings(homePath(".config/bloom/settings.json"));
     if (settings.open(QIODevice::ReadOnly)) {
         const QJsonObject o = QJsonDocument::fromJson(settings.readAll()).object();
         dark = o.value(QLatin1String("dark")).toBool(true);
         r = std::clamp(o.value(QLatin1String("windowRadius")).toDouble(20), 0.0, 32.0);
+        compact = o.value(QLatin1String("titleBar")).toString() == QLatin1String("compact");
     }
+    titleHeight = compact ? 36 : 46;
+    buttonSize = compact ? 24 : 30;
+    iconSize = compact ? 20 : 24;
+    titlePixelSize = compact ? 13 : 14;
 
     QFile colors(homePath(".cache/bloom/colors.json"));
     if (colors.open(QIODevice::ReadOnly)) {
@@ -291,11 +297,11 @@ void Decoration::recalculate()
             break;
         }
     }
-    setBorders(QMarginsF(side, TitleHeight, side, bottom));
+    setBorders(QMarginsF(side, st->titleHeight, side, bottom));
     // Without visible borders, resize from just outside the window.
     const qreal ext = maximized ? 0 : 6;
     setResizeOnlyBorders(QMarginsF(side > 0 ? 0 : ext, 0, side > 0 ? 0 : ext, bottom > 0 ? 0 : ext));
-    setTitleBar(QRectF(side, 0, w->width(), TitleHeight));
+    setTitleBar(QRectF(side, 0, w->width(), st->titleHeight));
     setOpaque(maximized);
 
     const qreal r = cornerRadius();
@@ -317,15 +323,16 @@ void Decoration::updateLayout()
 {
     if (!m_left || !m_right)
         return;
+    const Style *st = Style::self();
     for (KDecoration3::DecorationButton *b : m_right->buttons())
-        b->setGeometry(QRectF(0, 0, ButtonSize, ButtonSize));
+        b->setGeometry(QRectF(0, 0, st->buttonSize, st->buttonSize));
     m_right->setSpacing(8);
-    m_right->setPos(QPointF(size().width() - borderRight() - m_right->geometry().width() - 8, (TitleHeight - ButtonSize) / 2));
+    m_right->setPos(QPointF(size().width() - borderRight() - m_right->geometry().width() - 8, (st->titleHeight - st->buttonSize) / 2));
 
     for (KDecoration3::DecorationButton *b : m_left->buttons())
-        b->setGeometry(QRectF(0, 0, 24, 24));
+        b->setGeometry(QRectF(0, 0, st->iconSize, st->iconSize));
     m_left->setSpacing(8);
-    m_left->setPos(QPointF(borderLeft() + 12, (TitleHeight - 24) / 2));
+    m_left->setPos(QPointF(borderLeft() + 12, (st->titleHeight - st->iconSize) / 2));
 }
 
 static QFont titleFont(const QFont &fallback)
@@ -333,7 +340,7 @@ static QFont titleFont(const QFont &fallback)
     QFont f(QStringLiteral("Google Sans Flex"));
     if (!QFontInfo(f).family().contains(QLatin1String("Google Sans"), Qt::CaseInsensitive))
         f = fallback;
-    f.setPixelSize(14);
+    f.setPixelSize(Style::self()->titlePixelSize);
     f.setWeight(QFont::DemiBold);
     return f;
 }
@@ -367,7 +374,7 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
         const QFont font = titleFont(settings()->font());
         painter->setFont(font);
         painter->setPen(w->isActive() ? st->onSurface : st->onSurfaceVariant);
-        const QRectF textRect(left, 0, right - left, TitleHeight);
+        const QRectF textRect(left, 0, right - left, st->titleHeight);
         const QString text = QFontMetricsF(font).elidedText(w->caption(), Qt::ElideRight, textRect.width());
         painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, text);
     }
@@ -395,6 +402,11 @@ KDecoration3::DecorationButton *Button::create(DecorationButtonType type, KDecor
     default:
         return nullptr;
     }
+}
+
+Button::Button(QObject *parent, const QVariantList &args)
+    : Button(args.value(0).value<DecorationButtonType>(), qobject_cast<Decoration *>(args.value(1).value<KDecoration3::Decoration *>()), parent)
+{
 }
 
 Button::Button(DecorationButtonType type, Decoration *decoration, QObject *parent)
@@ -425,7 +437,7 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
         m_press.start();
     });
 
-    auto *w = decoration->window();
+    auto *w = decoration ? decoration->window() : nullptr;
     if (!w)
         return;
     switch (type) {
@@ -441,7 +453,10 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
         setVisible(w->isCloseable());
         connect(w, &KDecoration3::DecoratedWindow::closeableChanged, this, &KDecoration3::DecorationButton::setVisible);
         break;
+    case DecorationButtonType::Menu:
+        break;
     default:
+        setVisible(false);   // a type Bloom doesn't draw (only reachable through the factory)
         break;
     }
 }
@@ -483,7 +498,7 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
 
     const Style *st = Style::self();
     const bool active = d->window()->isActive();
-    const qreal half = Decoration::ButtonSize / 2;
+    const qreal half = st->buttonSize / 2;
     const QRectF g = geometry();
 
     // Circle → rounded square on hover; shrinks a little while pressed.

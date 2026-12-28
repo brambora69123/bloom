@@ -129,12 +129,14 @@ def kconfig_read(file, group, key):
     return None
 
 
-def kconfig_write(file, group, key, value):
-    """Write a value, or delete the key when value is None."""
+def kconfig_write(file, group, key, value, notify=False):
+    """Write a value, or delete the key when value is None. `notify` tells programs that watch
+    the file (KConfigWatcher), such as KDE's GTK bridge in kded."""
+    extra = ["--notify"] if notify else []
     if value is None:
-        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, "--delete")
+        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, "--delete", *extra)
     else:
-        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
+        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, value, *extra)
 
 
 class Accel:
@@ -244,6 +246,7 @@ def bloom_settings():
 
 DECO_PLUGIN = "/usr/lib/qt6/plugins/org.kde.kdecoration3/dev.bloom.decoration.so"
 DECO_BUILT = os.path.join(os.path.dirname(STATE), "decoration-built-against")
+GTK_BUTTONS_THEME = "__aurorae__svg__bloom-gtk-buttons"   # see kde-colors.py, write_gtk_buttons
 
 
 def decoration_ok():
@@ -400,7 +403,9 @@ def bloom_look():
     # Breeze if it isn't installed or was built against another KDecoration version.
     bloom_deco = decoration_ok()
     kconfig_write("kwinrc", "org.kde.kdecoration2", "library", "dev.bloom.decoration" if bloom_deco else "org.kde.breeze")
-    kconfig_write("kwinrc", "org.kde.kdecoration2", "theme", "" if bloom_deco else "Breeze")
+    # Neither decoration has themes, so this names the button set kde-colors.py writes, which
+    # KDE's GTK bridge turns into the window buttons of GTK apps and Chromium's GTK mode.
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "theme", GTK_BUTTONS_THEME, notify=True)
     kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSize", "None" if s.get("roundedWindows", True) else "Normal")
     kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
     kconfig_write("ksplashrc", "KSplash", "Engine", "none")
@@ -415,7 +420,7 @@ def plasma_look():
     """Stock Breeze Dark: colours, icons, cursor, widget style, decorations, splash."""
     run("plasma-apply-lookandfeel", "-a", "org.kde.breezedark.desktop")
     for key in ("BorderSize", "BorderSizeAuto", "library", "theme"):
-        kconfig_write("kwinrc", "org.kde.kdecoration2", key, None)
+        kconfig_write("kwinrc", "org.kde.kdecoration2", key, None, notify=key == "theme")
     for key in ("Engine", "Theme"):
         kconfig_write("ksplashrc", "KSplash", key, None)
     gtk_theme("Breeze")

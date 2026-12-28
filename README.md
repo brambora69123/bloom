@@ -17,12 +17,12 @@ Floating islands for a bar, a springy dock, shapes that morph under your cursor,
 ## Features
 
 - **Islands bar.** Launcher, clock and status pills float over the desktop and grow into panels: quick settings, a notification centre with a calendar, clipboard history, tray menus.
-- **Dock.** Pinned and running apps, drag to reorder or pin, right-click for the app's own actions ("New private window", its windows, close), and running indicators that stretch for the focused app.
+- **Dock.** Pinned and running apps, drag to reorder or pin, right-click for the app's own actions ("New private window", its windows, close), and running indicators that stretch for the focused app. It slides out of the way when a window needs the room (or always, like a Mac's), so maximised windows get the full height.
 - **Expressive app icons.** Every app gets a glyph on its own Material shape (cookie, clover, squircle…), tinted from your wallpaper, morphing and spinning on hover.
 - **Wallpaper colours.** A full Material 3 colour scheme from your wallpaper (tonal, vibrant, expressive or neutral styles), applied to Bloom *and* to KDE and GTK apps.
 - **Motion.** Spring physics throughout, plus a KWin effect: windows spring open, shrink away when closed, and minimise into the dock.
 - **Lock screen and Alt+Tab** in Bloom's style, while KDE still checks your password and switches windows.
-- **Window decoration.** Title bars with app icons, round buttons that morph on hover, and rounded window content.
+- **Window decoration.** Title bars with app icons, round buttons that morph on hover, and rounded window content, in a comfortable or compact height. GTK apps and Chromium browsers in their GTK mode, which draw their own title bars, get Bloom's window buttons too.
 - **No config files.** Wallpaper, colours, motion, dock, windows and session are all set in the **Bloom Settings** app.
 - **Just a shell.** KWin keeps managing your windows, so there's no tiling window manager to learn: Bloom is one Quickshell process and a small Python helper.
 - **Fully reversible.** One click (or one command) gives you stock Plasma back, with your shortcuts and KWin settings restored.
@@ -99,7 +99,7 @@ Your shortcuts, window effects, Alt+Tab and lock screen settings go back to what
 
 All of these can be rebound in System Settings → Shortcuts → KWin.
 
-- **Dock:** click to open or focus, middle-click for a new window, right-click for the app's menu. Drag icons to reorder, drag a running app among the pinned ones to pin it, or pull a pinned one up off the dock to unpin it.
+- **Dock:** click to open or focus, middle-click for a new window, right-click for the app's menu. Drag icons to reorder, drag a running app among the pinned ones to pin it, or pull a pinned one up off the dock to unpin it. When a window covers the dock, it slides away; point at the bottom edge of the screen to bring it back (Settings → Panels & dock: *Always*, *Dodge windows* or *Auto-hide*).
 - **Clock pill:** opens the notification centre and calendar. Click a notification to open it.
 - **Settings:** everything lives in **Bloom Settings** (Meta+Alt+S, or the launcher). Settings are saved to `~/.config/bloom/settings.json`, but you never need to edit it.
 - **Lock screen:** try it safely from Settings → Windows → *Try the lock screen*, which shows it without locking anything.

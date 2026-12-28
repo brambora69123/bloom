@@ -35,6 +35,11 @@ public:
     QColor onError = QColor(0x69, 0x00, 0x05);
     QColor outline = QColor(0x47, 0x46, 0x4f);
     qreal radius = 20;
+    // Title bar size, from Bloom Settings → Windows → Title bar height.
+    qreal titleHeight = 46;
+    qreal buttonSize = 30;
+    qreal iconSize = 24;
+    int titlePixelSize = 14;
 
     std::shared_ptr<KDecoration3::DecorationShadow> shadow(qreal radius);
     QImage appIcon(const QString &windowClass);
@@ -66,8 +71,6 @@ public:
     qreal cornerRadius() const;
     bool isMaximizedLike() const;
 
-    static constexpr qreal TitleHeight = 46;
-    static constexpr qreal ButtonSize = 30;
 
 private:
     void recalculate();
@@ -82,6 +85,9 @@ class Button : public KDecoration3::DecorationButton
     Q_OBJECT
 public:
     Button(KDecoration3::DecorationButtonType type, Decoration *decoration, QObject *parent);
+    // For KPluginFactory (args: type, decoration): KDE's decoration previews and other tools
+    // create buttons on their own this way.
+    explicit Button(QObject *parent, const QVariantList &args);
     static KDecoration3::DecorationButton *create(KDecoration3::DecorationButtonType type, KDecoration3::Decoration *decoration, QObject *parent);
 
     void paint(QPainter *painter, const QRectF &repaintArea) override;

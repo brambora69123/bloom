@@ -39,6 +39,7 @@ Singleton {
             property string cursorTheme: "Bibata-Modern-Classic"
             property bool roundedWindows: true         // no window borders, so content gets rounded corners
             property int windowRadius: 20              // corner radius of Bloom's window decoration
+            property string titleBar: "comfortable"    // its height: "comfortable" (46 px) | "compact" (36 px)
             property bool windowMotion: true           // Bloom's window open/close/minimise effect (effect/)
             property bool wobblyWindows: false
             property bool bloomSwitcher: true          // Bloom's Alt+Tab (switcher/)
@@ -57,6 +58,7 @@ Singleton {
             // Panels
             property bool clock24h: true
             property var pinned: ["org.kde.dolphin", "org.kde.konsole", "systemsettings"]
+            property string dockMode: "dodge"          // "always" | "dodge" (out of windows' way) | "hide"
 
             // Notifications
             property bool dnd: false

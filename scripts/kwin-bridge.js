@@ -44,6 +44,44 @@ function snapshot() {
     });
 }
 
+// The dock can get out of the way of windows (Bloom Settings → Panels & dock). Bloom says
+// where each screen's dock sits (global logical px); we say whether a window overlaps it.
+const dockAreas = {};      // screen name → { x, y, width, height }
+let dockCovered = {};      // screen name → bool, as last sent
+
+// KWin's stacking layers that hold apps' windows: below, normal, keep-above, fullscreen.
+// (Layer-shell surfaces such as Bloom's own dock and wallpaper also report normalWindow.)
+const APP_LAYERS = [1, 2, 4, 6];
+
+function blocksDock(w, gone) {
+    if (!w || w === gone || w.deleted || w.minimized || w.popupWindow || w.outline || !w.resourceClass)
+        return false;
+    if ((!w.normalWindow && !w.dialog) || APP_LAYERS.indexOf(w.layer) < 0)
+        return false;
+    if (!w.onAllDesktops && w.desktops.indexOf(workspace.currentDesktop) < 0)
+        return false;
+    return w.activities.length === 0 || w.activities.indexOf(workspace.currentActivity) >= 0;
+}
+
+function overlaps(a, b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+// Called on every window move and resize, so it stays cheap and only talks on a change.
+function checkDock(gone, force) {
+    const names = Object.keys(dockAreas);
+    if (!names.length && !force) return;
+    const windows = workspace.windowList().filter(w => blocksDock(w, gone));
+    const next = {};
+    let changed = !!force;
+    for (const n of names) {
+        next[n] = windows.some(w => overlaps(w.frameGeometry, dockAreas[n]));
+        if (next[n] !== dockCovered[n]) changed = true;
+    }
+    dockCovered = next;
+    if (changed) send({ type: "dockCovered", screens: next });
+}
+
 function watch(w) {
     if (!w || watched[idOf(w)]) return;
     watched[idOf(w)] = true;
@@ -51,6 +89,10 @@ function watch(w) {
     w.minimizedChanged.connect(snapshot);
     w.desktopsChanged.connect(snapshot);
     w.skipTaskbarChanged.connect(snapshot);
+    w.frameGeometryChanged.connect(() => checkDock());
+    w.minimizedChanged.connect(() => checkDock());
+    w.desktopsChanged.connect(() => checkDock());
+    w.activitiesChanged.connect(() => checkDock());
 }
 
 function find(id) {
@@ -82,6 +124,11 @@ function handle(c) {
         if (d) workspace.currentDesktop = d;
         break;
     }
+    case "dockArea":
+        if (c.area) dockAreas[c.screen] = c.area;
+        else delete dockAreas[c.screen];
+        checkDock(null, true);
+        break;
     }
 }
 
@@ -98,11 +145,13 @@ function poll() {
 }
 
 workspace.windowList().forEach(watch);
-workspace.windowAdded.connect(w => { watch(w); snapshot(); });
-workspace.windowRemoved.connect(w => { delete watched[idOf(w)]; snapshot(); });
+workspace.windowAdded.connect(w => { watch(w); snapshot(); checkDock(); });
+workspace.windowRemoved.connect(w => { delete watched[idOf(w)]; snapshot(); checkDock(w); });
 workspace.windowActivated.connect(snapshot);
 workspace.currentDesktopChanged.connect(snapshot);
 workspace.desktopsChanged.connect(snapshot);
+workspace.currentDesktopChanged.connect(() => checkDock());
+workspace.currentActivityChanged.connect(() => checkDock());
 
 registerShortcut("Bloom: Launcher", "Bloom: Open the app launcher", "Meta+Space",
                  () => send({ type: "toggle", name: "launcher" }));
@@ -137,5 +186,7 @@ for (let i = 1; i <= 9; i++)
     registerShortcut("Bloom: Dock app " + i, "Bloom: Open dock app " + i, "Meta+" + i,
                      () => send({ type: "dock", index: i - 1 }));
 
+// Bloom sends its dock areas again when it hears this (after KWin reloads the script).
+send({ type: "scriptReady" });
 snapshot();
 poll();
