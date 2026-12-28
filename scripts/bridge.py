@@ -47,6 +47,7 @@ class Bridge(dbus.service.Object):
         self.queue = []
         self.waiter = None
         self.keepalive = 0
+        self.last_poll = GLib.get_monotonic_time()  # when the KWin script last asked for work
 
     # --- called by the KWin script -------------------------------------------------
     @dbus.service.method(IFACE, in_signature="s", out_signature="")
@@ -56,6 +57,7 @@ class Bridge(dbus.service.Object):
 
     @dbus.service.method(IFACE, in_signature="", out_signature="s", async_callbacks=("ok", "err"))
     def WaitCommand(self, ok, err):
+        self.last_poll = GLib.get_monotonic_time()
         if self.queue:
             ok(self.queue.pop(0))
             return
@@ -339,7 +341,15 @@ def main():
     loop = GLib.MainLoop()
 
     def quit_(*_):
-        svc.unload_script()
+        # Leave the KWin script alone if another bridge has taken over (Quickshell reloading
+        # its config starts the new bridge before the old one exits): unloading it by name
+        # here would cut the new one off, and the dock would stop seeing windows.
+        try:
+            still_ours = bus.get_name_owner(NAME) == bus.get_unique_name()
+        except dbus.DBusException:
+            still_ours = False
+        if still_ours:
+            svc.unload_script()
         if svc.dnd_cookie is not None:
             svc.set_dnd(False)
         loop.quit()
@@ -368,6 +378,30 @@ def main():
     svc.setup_brightness()
     svc.setup_keyboard()
     svc.load_script()
+
+    # Self-repair. If another bridge took dev.bloom.Bridge and then went away, take it back
+    # and reload the script. If the script has gone quiet (it polls WaitCommand at least every
+    # 20 s; unloaded by something else, KWin restarted), load it again.
+    def owner_changed(owner):
+        if not owner:
+            bus.request_name(NAME, dbus.bus.NAME_FLAG_DO_NOT_QUEUE | dbus.bus.NAME_FLAG_ALLOW_REPLACEMENT)
+            if bus.get_name_owner(NAME) == bus.get_unique_name():
+                emit({"type": "error", "where": "bus", "message": "took dev.bloom.Bridge back; reloading the KWin script"})
+                bridge.last_poll = GLib.get_monotonic_time()
+                svc.load_script()
+    bus.watch_name_owner(NAME, owner_changed)
+
+    def check_script():
+        try:
+            ours = bus.get_name_owner(NAME) == bus.get_unique_name()
+        except dbus.DBusException:
+            ours = False
+        if ours and GLib.get_monotonic_time() - bridge.last_poll > 45_000_000:
+            emit({"type": "error", "where": "kwin", "message": "KWin script went quiet; reloading it"})
+            bridge.last_poll = GLib.get_monotonic_time()
+            svc.load_script()
+        return True
+    GLib.timeout_add_seconds(15, check_script)
     loop.run()
     return 0
 

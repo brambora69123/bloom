@@ -17,6 +17,11 @@ import qs.modules.polkit
 ShellRoot {
     id: root
 
+    // No live reload while editing: this is the desktop, so a half-finished edit must not
+    // reload it, and a reload briefly runs two of everything (two docks, two bridges).
+    // Restart with scripts/start.sh instead.
+    Component.onCompleted: Quickshell.watchFiles = false
+
     Variants {
         id: screens
         model: Quickshell.screens
