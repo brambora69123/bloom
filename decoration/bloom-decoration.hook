@@ -1,0 +1,12 @@
+# KDecoration has no stable ABI, so a decoration built for the old version could crash KWin.
+# Take it out of the way when KDecoration is upgraded; KWin then falls back to Breeze until
+# Bloom rebuilds it (Bloom Settings → Windows → Rebuild).
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = kdecoration
+
+[Action]
+Description = Disabling the Bloom window decoration until it is rebuilt...
+When = PostTransaction
+Exec = /usr/bin/rm -f /usr/lib/qt6/plugins/org.kde.kdecoration3/dev.bloom.decoration.so

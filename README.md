@@ -24,6 +24,15 @@ Shortcuts (rebindable in System Settings → Shortcuts → KWin): **Meta** / **M
 **Meta+1…9** dock apps, **Meta+Alt+S** settings. Everything else is configured in the Bloom
 Settings app; settings are stored in `~/.config/bloom/settings.json`.
 
+## Window decoration
+
+`decoration/` is a KDecoration3 plugin with the concept title bars: app icon (exported by Bloom
+to `~/.cache/bloom/appicons/`), bold title, round buttons that morph on hover, rounded content,
+colours and radius read live from Bloom. Build and install with `decoration/rebuild.sh` (makepkg,
+then `pkexec pacman -U`). KDecoration has no stable ABI: the package's pacman hook removes the
+plugin when KDecoration is upgraded (KWin falls back to Breeze), and Bloom Settings → Windows
+offers a one-click rebuild.
+
 ## Layout
 
 | Path | What |
@@ -36,7 +45,9 @@ Settings app; settings are stored in `~/.config/bloom/settings.json`.
 | `scripts/bridge.py` + `kwin-bridge.js` | KWin windows/desktops, shortcuts, brightness, Do not disturb |
 | `scripts/colors.py` | Material colour scheme from the wallpaper (python-materialyoucolor) |
 | `scripts/kde-colors.py` | KDE colour scheme from Bloom's colours, so KDE and GTK apps match |
-| `scripts/session.py` | Switches the desktop between Bloom and Plasma |
+| `scripts/session.py` | Switches the desktop between Bloom and Plasma (and the look with it) |
+| `decoration/` | Bloom's KWin window decoration (C++), packaged as `bloom-decoration` |
+| `assets/brands.json` | Monochrome brand logos for app icons ([Simple Icons](https://simpleicons.org), CC0) |
 
 ## Notes
 

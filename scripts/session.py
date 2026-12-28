@@ -236,6 +236,23 @@ def bloom_settings():
         return {}
 
 
+DECO_PLUGIN = "/usr/lib/qt6/plugins/org.kde.kdecoration3/dev.bloom.decoration.so"
+DECO_BUILT = os.path.join(os.path.dirname(STATE), "decoration-built-against")
+
+
+def decoration_ok():
+    """KDecoration has no stable ABI: only use Bloom's decoration with the version it was built for."""
+    if not os.path.exists(DECO_PLUGIN):
+        return False
+    try:
+        with open(DECO_BUILT) as f:
+            built = f.read().strip()
+    except OSError:
+        return False
+    current = run("pacman", "-Q", "kdecoration").stdout.split()
+    return len(current) == 2 and current[1] == built
+
+
 def icon_theme(name, dark):
     """"Colloid" → "Colloid-Dark" / "Colloid-Light" when the theme comes in both."""
     if not name:
@@ -263,8 +280,11 @@ def bloom_look():
     cursor = s.get("cursorTheme", "Bibata-Modern-Classic")
     if cursor:
         run("plasma-apply-cursortheme", cursor)
-    kconfig_write("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
-    kconfig_write("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+    # Bloom's own decoration (decoration/, installed as the bloom-decoration package), or
+    # Breeze if it isn't installed or was built against another KDecoration version.
+    bloom_deco = decoration_ok()
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "library", "dev.bloom.decoration" if bloom_deco else "org.kde.breeze")
+    kconfig_write("kwinrc", "org.kde.kdecoration2", "theme", "" if bloom_deco else "Breeze")
     kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSize", "None" if s.get("roundedWindows", True) else "Normal")
     kconfig_write("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
     kconfig_write("ksplashrc", "KSplash", "Engine", "none")

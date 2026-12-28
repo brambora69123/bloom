@@ -26,7 +26,10 @@ FloatingWindow {
 
     onVisibleChanged: if (!visible)
         Ui.settingsOpen = false
-    Component.onCompleted: Sys.watching = true
+    Component.onCompleted: {
+        Sys.watching = true;
+        Windows.refresh();
+    }
     Component.onDestruction: Sys.watching = false
 
     // ------------------------------------------------------------- navigation
@@ -651,7 +654,7 @@ FloatingWindow {
             spacing: 6
             H1 { text: "Windows" }
 
-            // Live preview of a window with the current corners.
+            // Live preview of a Bloom title bar.
             Rectangle {
                 width: parent.width
                 height: 220
@@ -661,40 +664,53 @@ FloatingWindow {
                 Rectangle {
                     id: pw
                     anchors.centerIn: parent
-                    width: 320
-                    height: 168
-                    radius: 10
+                    width: 340
+                    height: 172
+                    radius: Windows.active ? Config.s.windowRadius : 10
                     color: Theme.surfaceContainer
-                    // title bar
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.outlineVariant, 0.9)
+                    Behavior on radius { Anim { spec: Motion.spatial } }
+                    AppIcon {
+                        x: 12
+                        y: 11
+                        width: 24
+                        height: 24
+                        entry: Apps.entry("org.kde.dolphin")
+                    }
+                    Txt { x: 46; y: 12; text: "Files"; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Row {
-                        x: pw.width - width - 14
-                        y: 12
-                        spacing: 12
+                        x: pw.width - width - 8
+                        y: 8
+                        spacing: 8
                         Repeater {
                             model: ["remove", "crop_square", "close"]
-                            Icon { required property string modelData; icon: modelData; size: 16; color: Theme.fgSurfaceVariant }
+                            Rectangle {
+                                id: pb
+                                required property string modelData
+                                width: 30
+                                height: 30
+                                radius: pbArea.containsMouse ? 10 : 15
+                                color: pbArea.containsMouse && modelData === "close" ? Theme.err : Theme.surfaceContainerHighest
+                                Behavior on radius { Anim { spec: Motion.spatialFast } }
+                                Behavior on color { CAnim {} }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    icon: pb.modelData
+                                    size: 16
+                                    color: pbArea.containsMouse && pb.modelData === "close" ? Theme.fgErr : Theme.fgSurfaceVariant
+                                }
+                                MouseArea { id: pbArea; anchors.fill: parent; hoverEnabled: true }
+                            }
                         }
                     }
-                    Txt {
-                        x: Windows.titleAlignment === "AlignLeft" ? 16 : (pw.width - width) / 2
-                        y: 10
-                        text: "Files"
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        Behavior on x { Anim { spec: Motion.spatial } }
-                    }
-                    // window content: rounded with the frame when borders are off, square inside a border otherwise
                     Rectangle {
-                        readonly property int border: Windows.roundedContent ? 0 : 5
-                        x: border
-                        y: 40
-                        width: pw.width - border * 2
-                        height: pw.height - y - border
+                        x: 10
+                        y: 46
+                        width: pw.width - 20
+                        height: pw.height - y - 10
+                        radius: Math.max(4, pw.radius - 8)
                         color: Theme.surfaceContainerLow
-                        bottomLeftRadius: Windows.roundedContent ? pw.radius : 0
-                        bottomRightRadius: bottomLeftRadius
-                        Behavior on x { Anim { spec: Motion.spatialFast } }
-                        Behavior on bottomLeftRadius { Anim { spec: Motion.spatialFast } }
                         Column {
                             x: 14
                             y: 14
@@ -708,42 +724,47 @@ FloatingWindow {
                 }
             }
 
-            H2 { text: "Corners" }
-            Card {
-                SettingRow {
-                    icon: "rounded_corner"
-                    label: "Rounded window content"
-                    sub: "Clip what's inside a window to its rounded corners, instead of a square inside a rounded frame. Turns off the thin window border; edges still resize."
-                    M3Switch { checked: Windows.roundedContent; onToggled: Windows.setRoundedContent(!Windows.roundedContent) }
-                }
-            }
-
             H2 { text: "Title bars" }
             Card {
                 SettingRow {
-                    icon: "format_align_center"
-                    label: "Title"
-                    Segmented {
-                        options: [{ value: "AlignLeft", label: "Left" }, { value: "AlignCenter", label: "Centred" }]
-                        current: Windows.titleAlignment
-                        onSelected: v => Windows.setTitleAlignment(v)
+                    icon: "web_asset"
+                    label: "Bloom title bars"
+                    sub: Windows.active ? (Windows.needsRebuild ? "On, but built for an older Plasma; rebuild soon" : "On")
+                         : Windows.needsRebuild ? (Windows.rebuildError || "Plasma was updated, so they're paused (KWin uses Breeze until then). Rebuilding takes about a minute and asks for your password.")
+                         : "Off; another window decoration is selected"
+                    Button {
+                        visible: Windows.needsRebuild || !Windows.active
+                        label: Windows.rebuilding ? "Rebuilding…" : Windows.needsRebuild ? "Rebuild" : "Turn on"
+                        icon: Windows.needsRebuild ? "build" : "check"
+                        enabled: !Windows.rebuilding
+                        onClicked: Windows.needsRebuild ? Windows.rebuild() : Windows.useBloomDecoration()
+                    }
+                }
+                Divider { visible: Windows.active }
+                SettingRow {
+                    visible: Windows.active
+                    icon: "rounded_corner"
+                    label: "Corner radius"
+                    sub: Config.s.windowRadius + " px"
+                    M3Slider {
+                        width: 260
+                        small: true
+                        value: Config.s.windowRadius / 32
+                        onMoved: v => Windows.setRadius(v * 32)
                     }
                 }
                 Divider {}
                 SettingRow {
-                    icon: "radio_button_checked"
-                    label: "Buttons"
-                    Segmented {
-                        options: [{ value: "ButtonSmall", label: "Small" }, { value: "ButtonDefault", label: "Medium" }, { value: "ButtonLarge", label: "Large" }]
-                        current: Windows.buttonSize
-                        onSelected: v => Windows.setButtonSize(v)
-                    }
+                    icon: "crop_free"
+                    label: "Rounded window content"
+                    sub: "Clip what's inside a window to its rounded corners. Turns off the thin window border; edges still resize."
+                    M3Switch { checked: Windows.roundedContent; onToggled: Windows.setRoundedContent(!Windows.roundedContent) }
                 }
                 Divider {}
                 SettingRow {
                     icon: "tune"
-                    label: "More decoration settings"
-                    sub: "Shadows, outlines and per-app exceptions"
+                    label: "Other decorations"
+                    sub: "Pick a different window decoration, or set per-app exceptions"
                     Button { label: "Open"; icon: "open_in_new"; filled: false; onClicked: Windows.openDecorationSettings() }
                 }
             }
@@ -753,7 +774,7 @@ FloatingWindow {
                 wrapMode: Text.WordWrap
                 color: Theme.fgSurfaceVariant
                 font.pixelSize: 13
-                text: "Apps that draw their own title bar (Chromium, Electron apps like Discord) keep square corners; in Chromium-based browsers, turn on \u201cUse system title bar and borders\u201d to get Bloom's corners."
+                text: "Apps that draw their own title bar (Chromium, Electron apps like Discord) keep their own; in Chromium-based browsers, turn on \u201cUse system title bar and borders\u201d to get Bloom's."
             }
         }
     }

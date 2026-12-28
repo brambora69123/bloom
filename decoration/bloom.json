@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Description": "Material 3 Expressive window decoration for the Bloom shell",
+        "Id": "dev.bloom.decoration",
+        "License": "MIT",
+        "Name": "Bloom",
+        "Version": "0.1.0"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "kcmodule": false,
+        "recommendedBorderSize": "None"
+    }
+}

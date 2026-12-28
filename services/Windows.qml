@@ -4,39 +4,49 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Window decoration settings (Breeze). KWin and Breeze keep their own config files; this
-// writes them so the Windows page in Bloom Settings can change them live.
+// Window decorations. Bloom ships its own (decoration/, the bloom-decoration package): it reads
+// Bloom's colours and Config.s.windowRadius live. KDecoration has no stable ABI, so after a
+// Plasma update the package's pacman hook disables it until it is rebuilt here.
 Singleton {
     id: root
 
-    // With no borders, KWin clips window content to the decoration's rounded corners.
+    property string library: ""           // kwinrc [org.kde.kdecoration2] library
+    property bool installed: false        // the plugin file exists
+    property bool upToDate: false         // built for the installed KDecoration
+    readonly property bool active: library === "dev.bloom.decoration" && installed
+    readonly property bool needsRebuild: !installed || !upToDate
     readonly property bool roundedContent: Config.s.roundedWindows
-    property string titleAlignment: "AlignCenter"   // breezerc [Windeco] TitleAlignment
-    property string buttonSize: "ButtonDefault"     // breezerc [Windeco] ButtonSize
+    property bool rebuilding: false
+    property string rebuildError: ""
 
     function setRoundedContent(on) {
         Config.s.roundedWindows = on;
-        write(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "BorderSize", on ? "None" : "Normal"]);
-        write(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "BorderSizeAuto", "false"]);
+        run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "BorderSize", on ? "None" : "Normal"]);
+        run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "BorderSizeAuto", "false"]);
         reconfigure.restart();
     }
-    function setTitleAlignment(value) {
-        titleAlignment = value;
-        write(["kwriteconfig6", "--file", "breezerc", "--group", "Windeco", "--key", "TitleAlignment", value]);
-        reconfigure.restart();
+    function setRadius(r) {
+        Config.s.windowRadius = Math.round(r);   // the decoration picks this up by itself
     }
-    function setButtonSize(value) {
-        buttonSize = value;
-        write(["kwriteconfig6", "--file", "breezerc", "--group", "Windeco", "--key", "ButtonSize", value]);
-        reconfigure.restart();
+    function useBloomDecoration() {
+        run(["python3", Quickshell.shellDir + "/scripts/session.py", "look"]);
+        refreshLater.restart();
+    }
+    function rebuild() {
+        rebuilding = true;
+        rebuildError = "";
+        builder.running = true;
     }
     function openDecorationSettings() {
         Quickshell.execDetached(["kcmshell6", "kcm_kwindecoration"]);
     }
+    function refresh() {
+        reader.running = true;
+    }
 
-    // Writes run in order; KWin re-reads everything once they are done.
+    // Commands run one after another.
     property var queue: []
-    function write(cmd) {
+    function run(cmd) {
         queue = queue.concat([cmd]);
         if (!writer.running)
             next();
@@ -55,18 +65,38 @@ Singleton {
     Timer {
         id: reconfigure
         interval: 200
-        onTriggered: root.write(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+        onTriggered: root.run(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+    }
+    Timer {
+        id: refreshLater
+        interval: 1500
+        onTriggered: root.refresh()
     }
 
     Process {
+        id: builder
+        command: ["sh", Quickshell.shellDir + "/decoration/rebuild.sh"]
+        stdout: StdioCollector { id: buildOut }
+        onExited: code => {
+            root.rebuilding = false;
+            root.rebuildError = code === 0 ? "" : (buildOut.text.trim().split("\n").slice(-3).join("\n") || "Build failed");
+            root.refresh();
+        }
+    }
+
+    Process {
+        id: reader
         running: true
-        command: ["sh", "-c", "kreadconfig6 --file breezerc --group Windeco --key TitleAlignment --default AlignCenter;"
-            + "kreadconfig6 --file breezerc --group Windeco --key ButtonSize --default ButtonDefault"]
+        command: ["sh", "-c", "kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library --default org.kde.breeze;"
+            + "test -e /usr/lib/qt6/plugins/org.kde.kdecoration3/dev.bloom.decoration.so && echo yes || echo no;"
+            + "b=$(cat \"${XDG_STATE_HOME:-$HOME/.local/state}/bloom/decoration-built-against\" 2>/dev/null); c=$(pacman -Q kdecoration | cut -d' ' -f2);"
+            + "[ -n \"$b\" ] && [ \"$b\" = \"$c\" ] && echo yes || echo no"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = text.split("\n");
-                root.titleAlignment = v[0] || "AlignCenter";
-                root.buttonSize = v[1] || "ButtonDefault";
+                root.library = v[0] ?? "";
+                root.installed = v[1] === "yes";
+                root.upToDate = v[2] === "yes";
             }
         }
     }

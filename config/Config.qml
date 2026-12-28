@@ -38,6 +38,7 @@ Singleton {
             property string iconTheme: ""              // system icon theme while Bloom is the desktop
             property string cursorTheme: "Bibata-Modern-Classic"
             property bool roundedWindows: true         // no window borders, so content gets rounded corners
+            property int windowRadius: 20              // corner radius of Bloom's window decoration
             property bool blur: true
 
             // Wallpaper

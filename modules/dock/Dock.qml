@@ -212,4 +212,10 @@ PanelWindow {
             }
         }
     }
+
+    // Title-bar icons for the Bloom window decoration (one exporter is enough).
+    Loader {
+        active: win.modelData === Quickshell.screens[0]
+        sourceComponent: IconExporter {}
+    }
 }
