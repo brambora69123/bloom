@@ -22,6 +22,13 @@ Singleton {
         scan.running = true;
     }
 
+    Connections {
+        target: Bridge
+        function onWallpaperRequested(path) {
+            root.set(path);
+        }
+    }
+
     // Adopt wallpapers changed from Plasma's own settings while Plasma's shell is running.
     onPlasmaWallpaperChanged: if (Bridge.plasmashell && plasmaWallpaper && Config.loaded && plasmaWallpaper !== Config.s.wallpaper)
         Config.s.wallpaper = plasmaWallpaper

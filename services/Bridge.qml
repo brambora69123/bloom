@@ -30,6 +30,7 @@ Singleton {
     signal keyPressed(string name)
     signal dockRequested(int index)
     signal layoutSwitched
+    signal wallpaperRequested(string path)   // "Set as Wallpaper" from KDE apps
 
     function send(obj) {
         if (proc.running)
@@ -91,6 +92,9 @@ Singleton {
             break;
         case "key":
             keyPressed(e.name);
+            break;
+        case "wallpaper":
+            wallpaperRequested(e.path);
             break;
         case "dock":
             dockRequested(e.index);

@@ -334,14 +334,16 @@ def disable(crashed=False):
     state = load_state()
     restore_shortcuts(state)
     kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", state.get("kwinMeta"))
-    plasma_look()
-    run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
 
     systemctl("unmask", *MASK)
     systemctl("disable", "bloom.service")
+    # Bloom goes first: its bridge stands in for plasmashell on D-Bus, and applying Plasma's
+    # look must not reach Bloom (e.g. a look-and-feel wallpaper becoming Bloom's wallpaper).
     if not crashed:
         systemctl("stop", "bloom.service")
     run("qs", "-c", "bloom", "kill")
+    plasma_look()
+    run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     systemctl("start", *MASK)
 
     if os.path.exists(STATE):

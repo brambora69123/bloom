@@ -12,13 +12,17 @@ protocols Quickshell speaks, so this small helper sits in between:
   * keyboard layouts (KWin's org.kde.keyboard)
   * takes over ``org.kde.LogoutPrompt``, so Ctrl+Alt+Del and logout requests open Bloom's
     power menu instead of KDE's logout screen
+  * while plasmashell isn't running, answers its wallpaper calls on ``org.kde.plasmashell``,
+    so "Set as Wallpaper" in Dolphin/Gwenview and ``plasma-apply-wallpaperimage`` set Bloom's
 
 Protocol with the shell: JSON lines. Events go to stdout, commands come in on stdin.
 """
 import json
 import os
+import re
 import signal
 import sys
+from urllib.parse import unquote, urlparse
 
 import dbus
 import dbus.service
@@ -109,6 +113,55 @@ class LogoutPrompt(dbus.service.Object):
         emit({"type": "power", "focus": ""})
 
 
+def to_path(value):
+    value = str(value).strip()
+    if value.startswith("file:"):
+        return unquote(urlparse(value).path)
+    return os.path.expanduser(value)
+
+
+class PlasmaShell(dbus.service.Object):
+    """Stands in for plasmashell's D-Bus API, the wallpaper part only. KDE apps set the
+    wallpaper by sending plasmashell a desktop script such as
+    ``d.writeConfig("Image", "file:///…")`` (evaluateScript), or through setWallpaper."""
+    IF = "org.kde.PlasmaShell"
+    IMAGE = re.compile(r"""writeConfig\(\s*["']Image["']\s*,\s*["']([^"']+)["']""")
+
+    def __init__(self, bus):
+        super().__init__(bus, "/PlasmaShell")
+
+    def _set(self, value):
+        path = to_path(value)
+        if os.path.isfile(path):
+            emit({"type": "wallpaper", "path": path})
+
+    @dbus.service.method(IF, in_signature="s", out_signature="s")
+    def evaluateScript(self, script):
+        m = self.IMAGE.search(str(script))
+        if m:
+            self._set(m.group(1))
+        return ""
+
+    @dbus.service.method(IF, in_signature="sa{sv}u", out_signature="")
+    def setWallpaper(self, plugin, parameters, screen):
+        if "Image" in parameters:
+            self._set(parameters["Image"])
+
+    @dbus.service.method(IF, in_signature="u", out_signature="a{sv}")
+    def wallpaper(self, screen):
+        try:
+            with open(os.path.expanduser("~/.config/bloom/settings.json")) as f:
+                image = json.load(f).get("wallpaper", "")
+        except (OSError, ValueError):
+            image = ""
+        return dbus.Dictionary({"wallpaperPlugin": "org.kde.image", "Image": "file://" + image if image else ""},
+                               signature="sv")
+
+    @dbus.service.method(IF, in_signature="", out_signature="")
+    def activateLauncherMenu(self):
+        emit({"type": "toggle", "name": "launcher"})
+
+
 class Services:
     def __init__(self, bus, bridge):
         self.bus = bus
@@ -142,9 +195,18 @@ class Services:
 
     # --- Plasma presence ----------------------------------------------------------------
     def watch_plasma(self):
+        me = self.bus.get_unique_name()
+        stand_in = PlasmaShell(self.bus)
+
         def changed(owner):
-            self.plasma = bool(owner)
+            self.plasma = bool(owner) and owner != me
             emit({"type": "env", "plasmashell": self.plasma})
+            if not owner:
+                # Plasma's shell is gone: answer its wallpaper calls. Never take the name from
+                # a running plasmashell, and let one that starts later replace us.
+                self.bus.request_name("org.kde.plasmashell", dbus.bus.NAME_FLAG_DO_NOT_QUEUE |
+                                      dbus.bus.NAME_FLAG_ALLOW_REPLACEMENT)
+        self.stand_in = stand_in
         self.bus.watch_name_owner("org.kde.plasmashell", changed)
 
     # --- Do not disturb -------------------------------------------------------------------
