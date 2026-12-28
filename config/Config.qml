@@ -41,6 +41,8 @@ Singleton {
             property int windowRadius: 20              // corner radius of Bloom's window decoration
             property bool windowMotion: true           // Bloom's window open/close/minimise effect (effect/)
             property bool wobblyWindows: false
+            property bool bloomSwitcher: true          // Bloom's Alt+Tab (switcher/)
+            property bool bloomLockScreen: true        // Bloom's lock screen (lockscreen/)
             property bool blur: true
 
             // Wallpaper

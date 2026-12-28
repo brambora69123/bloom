@@ -1,7 +1,9 @@
 #!/bin/sh
 # Check that Bloom loads, without touching the running desktop.
 #
-#   scripts/check.sh        prints QML errors and warnings; exit 1 if the config failed
+#   scripts/check.sh                       prints QML errors and warnings; exit 1 if the config failed
+#   scripts/check.sh --page windows a.png  also opens Bloom Settings on that page (style, motion,
+#                                          panels, windows, about) and saves a screenshot of it
 #
 # Bloom runs in a throwaway session: an invisible (virtual) KWin, its own D-Bus bus, and a
 # temporary home with copies of your settings and colours. So the check can't show a second
@@ -14,10 +16,25 @@ chmod 700 "$tmp/run"
 cp "$HOME/.config/bloom/settings.json" "$tmp/.config/bloom/" 2>/dev/null
 cp "$HOME/.cache/bloom/colors.json" "$tmp/.cache/bloom/" 2>/dev/null
 
-cat > "$tmp/inner.sh" <<EOF
+page=""; shot=""
+if [ "$1" = "--page" ]; then page=$2; shot=$(realpath -m "$3"); fi
+
+if [ -n "$page" ]; then
+    cat > "$tmp/inner.sh" <<EOF
+#!/bin/sh
+timeout 12 qs -p "$dir" &
+sleep 4
+qs ipc -p "$dir" call bloom settingsPage "$page"
+sleep 3
+spectacle -b -n -f -o "$shot" >/dev/null 2>&1
+wait
+EOF
+else
+    cat > "$tmp/inner.sh" <<EOF
 #!/bin/sh
 exec timeout 8 qs -p "$dir"
 EOF
+fi
 chmod +x "$tmp/inner.sh"
 
 HOME="$tmp" XDG_CONFIG_HOME="$tmp/.config" XDG_CACHE_HOME="$tmp/.cache" XDG_DATA_HOME="$tmp/.local/share" \

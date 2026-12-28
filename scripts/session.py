@@ -4,6 +4,8 @@
     session.py enable    Bloom starts with the session; plasmashell and Plasma's polkit agent don't
     session.py disable   undo everything above and start Plasma's shell again
     session.py status    print "bloom" or "plasma"
+    session.py look      re-apply Bloom's look; `effects` and `parts` re-apply only the window
+                         motion, or the lock screen and Alt+Tab, after a change in Bloom Settings
 
 Everything `enable` changes is reversible and recorded in ~/.local/state/bloom/session.json:
   * systemd user units: bloom.service (enabled), plasma-plasmashell + plasma-polkit-agent (masked)
@@ -13,6 +15,9 @@ Everything `enable` changes is reversible and recorded in ~/.local/state/bloom/s
   * the look: Bloom's colours for apps (kde-colors.py), Bloom's icon and cursor themes, Breeze
     window decorations with rounded content, no splash screen. `disable` applies a clean Breeze
     Dark instead, so Plasma always comes back as stock Plasma.
+  * Bloom's window motion (effect/), lock screen (lockscreen/, as the dev.bloom.shell package)
+    and Alt+Tab (switcher/): KDE's previous effect, switcher and shell package settings are
+    saved and put back on `disable`, before plasmashell starts again.
 
 If Bloom keeps crashing (5 times in a minute), systemd runs `session.py disable` so you are never
 left without a desktop.
@@ -306,6 +311,59 @@ def plasma_effects(state):
     effect_call("unloadEffect", EFFECT)
 
 
+# ---- lock screen (lockscreen/, a Plasma shell package that only has a lock screen) and
+# Alt+Tab (switcher/, a KWin window switcher layout). Both are drawn by KDE's own programs
+# (kscreenlocker_greet, KWin), which keep doing the real work: PAM, and window switching.
+DATA = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
+REPO = os.path.dirname(HERE)
+SWITCHER = "bloom"
+SWITCHER_DIR = os.path.join(DATA, "kwin/tabbox", SWITCHER)
+LOCK_SHELL = "dev.bloom.shell"
+LOCK_DIR = os.path.join(DATA, "plasma/shells", LOCK_SHELL)
+# kscreenlocker_greet loads the lock screen of the shell package named here. Only Bloom's
+# lock screen reads it while Bloom is the desktop (plasmashell is masked); it is put back
+# before plasmashell starts again.
+PART_KEYS = [("kwinrc", "TabBox", "LayoutName"), ("kwinrc", "TabBoxAlternative", "LayoutName"),
+             ("plasmashellrc", "Shell", "ShellPackage")]
+
+
+def install_lockscreen(dark):
+    """A copy rather than a link: Palette.js (Bloom's colours, from kde-colors.py) is written
+    into it, and the lock screen should never see a half-edited file from the repo."""
+    import shutil
+    if os.path.islink(LOCK_DIR):
+        os.remove(LOCK_DIR)
+    shutil.copytree(os.path.join(REPO, "lockscreen"), LOCK_DIR, dirs_exist_ok=True)
+    run("python3", os.path.join(HERE, "kde-colors.py"), "--palette-only", *([] if dark else ["--light"]))
+
+
+def bloom_parts(state):
+    """Bloom's lock screen and Alt+Tab, each switchable in Bloom Settings."""
+    s = bloom_settings()
+    if "parts" not in state:
+        state["parts"] = {"/".join(k): kconfig_read(*k) for k in PART_KEYS}
+    saved = state["parts"]
+    if not os.path.lexists(SWITCHER_DIR):
+        os.makedirs(os.path.dirname(SWITCHER_DIR), exist_ok=True)
+        os.symlink(os.path.join(REPO, "switcher"), SWITCHER_DIR)
+    use_switcher = s.get("bloomSwitcher", True)
+    for group in ("TabBox", "TabBoxAlternative"):
+        kconfig_write("kwinrc", group, "LayoutName",
+                      SWITCHER if use_switcher else saved.get(f"kwinrc/{group}/LayoutName"))
+    use_lock = s.get("bloomLockScreen", True)
+    if use_lock:
+        install_lockscreen(s.get("dark", True))
+    kconfig_write("plasmashellrc", "Shell", "ShellPackage",
+                  LOCK_SHELL if use_lock else saved.get("plasmashellrc/Shell/ShellPackage"))
+
+
+def plasma_parts(state):
+    """KDE's own lock screen and Alt+Tab, as they were before Bloom."""
+    saved = state.get("parts") or {}
+    for k in PART_KEYS:
+        kconfig_write(*k, saved.get("/".join(k)))
+
+
 def icon_theme(name, dark):
     """"Colloid" → "Colloid-Dark" / "Colloid-Light" when the theme comes in both."""
     if not name:
@@ -344,6 +402,7 @@ def bloom_look():
     kconfig_write("ksplashrc", "KSplash", "Theme", "None")
     state = load_state()
     bloom_effects(state)
+    bloom_parts(state)
     save_state(state)
 
 
@@ -398,6 +457,7 @@ def disable(crashed=False):
         systemctl("stop", "bloom.service")
     run("qs", "-c", "bloom", "kill")
     plasma_effects(state)
+    plasma_parts(state)
     plasma_look()
     run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     systemctl("start", *MASK)
@@ -428,5 +488,10 @@ if __name__ == "__main__":
         run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     elif cmd == "effects":  # window motion settings changed in Bloom Settings
         bloom_effects()
+    elif cmd == "parts":  # lock screen / Alt+Tab switched in Bloom Settings
+        state = load_state()
+        bloom_parts(state)
+        save_state(state)
+        run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     else:
         sys.exit(__doc__)

@@ -38,10 +38,13 @@ Singleton {
         gen.running = true;
     }
 
+    // Apps' colours, and the lock screen's copy of Bloom's colours (it can't read Bloom's files
+    // from inside KDE's locker, so it gets its own; kde-colors.py writes both).
     function syncApps() {
-        if (!Config.loaded || !Config.s.matchApps)
+        if (!Config.loaded)
             return;
-        Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/kde-colors.py"].concat(Config.s.dark ? [] : ["--light"]));
+        Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/kde-colors.py"]
+            .concat(Config.s.dark ? [] : ["--light"]).concat(Config.s.matchApps ? [] : ["--palette-only"]));
     }
 
     // System icon theme, in its dark or light variant when it has both (e.g. Colloid-Dark).

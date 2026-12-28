@@ -18,7 +18,9 @@ Plasma's shell and polkit agent stay off. Switch either way in **Bloom Settings 
 tap open Bloom's launcher and turns off Plasma's splash; `disable` restores the saved values
 (`~/.local/state/bloom/session.json`). If Bloom crashes 5 times within a minute, systemd runs
 `disable` so you're never left without a desktop. Before restarting it after an edit, check the
-config loads: `qs -p ~/.config/quickshell/bloom` should print "Configuration Loaded".
+config loads with `scripts/check.sh` (add `--page windows shot.png` for a screenshot of a Settings
+page). It runs Bloom in a throwaway session; never run a second `qs -p` on the desktop itself,
+since its bridge would take over Bloom's KWin script.
 
 Apps started from the dock or launcher each run in their own systemd scope (`app.slice`), as
 Plasma does it, so restarting Bloom never closes them.
@@ -41,6 +43,25 @@ Motion (feel and speed); `scripts/session.py effects` writes those to kwinrc
 `[Effect-bloom_windows]` and swaps it in for KDE's Scale and Squash. Settings → Windows can
 turn it off, and turns wobbly windows on or off. Returning to Plasma restores the effects as
 they were.
+
+## Lock screen and Alt+Tab
+
+KDE's own programs still do the work (PAM in `kscreenlocker_greet`, window switching in KWin);
+Bloom only draws them. Both can be switched off in Settings → Windows, and returning to Plasma
+puts KDE's back.
+
+- `lockscreen/` is a Plasma shell package (`dev.bloom.shell`) that only has a lock screen. It is
+  copied to `~/.local/share/plasma/shells/` and selected with plasmashellrc
+  `[Shell] ShellPackage` (plasmashell isn't running under Bloom, so only the locker reads it).
+  Colours come from `Palette.js`, which `scripts/kde-colors.py` writes into the copy. Preview it
+  safely from Settings, or with `/usr/lib/kscreenlocker_greet --testing --shell dev.bloom.shell`.
+  If its QML ever fails to load, KDE's locker shows its built-in screen instead; a stuck lock
+  can always be undone from a TTY (Ctrl+Alt+F2) with `loginctl unlock-session`.
+- `switcher/` is a KWin window switcher layout (`bloom`, linked into
+  `~/.local/share/kwin/tabbox/`, kwinrc `[TabBox]`/`[TabBoxAlternative] LayoutName`). The look is
+  in `Switcher.qml`, which doesn't depend on KWin, so it can be previewed with a mock model.
+
+`scripts/session.py parts` re-applies both after a change in Settings.
 
 ## Window decoration
 

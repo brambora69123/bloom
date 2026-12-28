@@ -75,6 +75,23 @@ Singleton {
                 root.run(["python3", Quickshell.shellDir + "/scripts/session.py", "effects"]);
         }
     }
+    // Lock screen and Alt+Tab, the same way.
+    readonly property string partsKey: [Config.s.bloomSwitcher, Config.s.bloomLockScreen].join("|")
+    onPartsKeyChanged: if (Config.loaded) partsSync.restart()
+    Timer {
+        id: partsSync
+        interval: 400
+        onTriggered: {
+            if (Session.bloomIsDesktop)
+                root.run(["python3", Quickshell.shellDir + "/scripts/session.py", "parts"]);
+        }
+    }
+    // Locks the screen for real in KDE's locker, in its testing mode: same password check, but
+    // not a lock, and it gives up after two minutes in case anything goes wrong.
+    function previewLockScreen() {
+        Quickshell.execDetached(["timeout", "120", "/usr/lib/kscreenlocker_greet", "--testing", "--shell", "dev.bloom.shell"]);
+    }
+
     Timer {
         id: reconfigure
         interval: 200

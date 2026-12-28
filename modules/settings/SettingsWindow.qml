@@ -761,6 +761,31 @@ FloatingWindow {
                 }
             }
 
+            H2 { text: "Switching & locking" }
+            Card {
+                SettingRow {
+                    icon: "tab_group"
+                    label: "Bloom Alt+Tab"
+                    sub: Config.s.bloomSwitcher ? "Rounded live previews of your windows. Alt+Tab, Alt+Shift+Tab to go back, Alt+` for the current app's windows." : "Off: KDE's window switcher"
+                    M3Switch { checked: Config.s.bloomSwitcher; onToggled: Config.s.bloomSwitcher = !Config.s.bloomSwitcher }
+                }
+                Divider {}
+                SettingRow {
+                    icon: "lock"
+                    label: "Bloom lock screen"
+                    sub: Config.s.bloomLockScreen ? "A big clock over your blurred wallpaper; type to unlock. KDE still checks the password." : "Off: KDE's lock screen"
+                    M3Switch { checked: Config.s.bloomLockScreen; onToggled: Config.s.bloomLockScreen = !Config.s.bloomLockScreen }
+                }
+                Divider { visible: Config.s.bloomLockScreen }
+                SettingRow {
+                    visible: Config.s.bloomLockScreen
+                    icon: "visibility"
+                    label: "Try the lock screen"
+                    sub: "Shows it without locking anything. Unlock with your password as usual; it also closes by itself after two minutes."
+                    Button { label: "Preview"; icon: "play_arrow"; filled: false; onClicked: Windows.previewLockScreen() }
+                }
+            }
+
             H2 { text: "Title bars" }
             Card {
                 SettingRow {
