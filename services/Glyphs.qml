@@ -12,7 +12,8 @@ Singleton {
 
     property var brands: ({})
 
-    // Desktop entry id → Material Symbol.
+    // Desktop entry id → Material Symbol. After adding a new symbol here (or below), run
+    // scripts/icon-font.py: app icons draw from assets/BloomSymbols.ttf, built from these.
     readonly property var symbols: ({
             "org.kde.dolphin": "folder",
             "org.kde.konsole": "terminal",

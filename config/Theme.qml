@@ -99,6 +99,13 @@ Singleton {
     readonly property string font: "Google Sans Flex"
     readonly property string mono: "JetBrainsMono Nerd Font"
     readonly property string iconFont: "Material Symbols Rounded"
+    // App icons' symbols: Material Symbols with each icon's overlapping outlines merged, so
+    // they draw cleanly as vectors (scripts/icon-font.py builds it from the installed font).
+    readonly property string appIconFont: appIcons.status === FontLoader.Ready ? appIcons.name : iconFont
+    FontLoader {
+        id: appIcons
+        source: Quickshell.shellDir + "/assets/BloomSymbols.ttf"
+    }
 
     // ---- shape & size tokens (logical px)
     readonly property int pillHeight: 44

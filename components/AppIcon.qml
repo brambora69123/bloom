@@ -46,14 +46,16 @@ Item {
         Behavior on rotation { Anim { spec: Motion.spatial } }
     }
 
-    Icon {
+    // Glyphs are drawn as vectors so they stay sharp when the icon grows on hover. Symbols
+    // come from Bloom Symbols (Theme.appIconFont), whose outlines don't overlap: Qt's vector
+    // text leaves seams where a variable font's outlines do.
+    Text {
         visible: root.glyph.kind === "symbol"
         anchors.centerIn: parent
-        icon: root.glyph.kind === "symbol" ? root.glyph.value : ""
-        size: Math.round(root.width * 0.5)
-        fill: 1
-        weight: 500
-        vector: true
+        text: root.glyph.kind === "symbol" ? root.glyph.value : ""
+        font.family: Theme.appIconFont
+        font.pixelSize: Math.round(root.width * 0.5)
+        renderType: Text.CurveRendering
         color: root.ink
     }
 

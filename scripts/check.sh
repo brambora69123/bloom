@@ -68,6 +68,9 @@ XDG_STATE_HOME="$tmp/.local/state" XDG_RUNTIME_DIR="$tmp/run" \
     --socket bloom-check \
     --no-lockscreen --exit-with-session "$tmp/inner.sh" >"$tmp/log" 2>&1
 
+# App icons draw their symbols from assets/BloomSymbols.ttf, built from services/Glyphs.qml.
+python3 "$dir/scripts/icon-font.py" --check || echo "WARN: app icon font is out of date"
+
 # Bloom's own problems only (not KWin's or Qt's noise about the throwaway session).
 grep -a -E "ERROR|caused by|TypeError|ReferenceError|qml.*(WARN|Warning)|WARN.*@" "$tmp/log" \
     | grep -a -v -E "built against|appletsrc|pipewire"   # no audio in the throwaway session
