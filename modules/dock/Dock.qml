@@ -141,7 +141,7 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur ? blur : null
     Region {
         id: blur
-        Region { item: dock; radius: dock.radius }
+        BlurShape { target: dock; cornerRadius: dock.radius }
     }
 
     Pill {

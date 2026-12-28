@@ -48,16 +48,16 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur ? blurRegion : null
     Region {
         id: blurRegion
-        Region { item: left; radius: left.height / 2 }
-        Region { item: clock; radius: clock.height / 2 }
-        Region { item: status; radius: status.height / 2 }
-        Region { item: tray.visible ? tray : null; radius: tray.height / 2 }
-        Region { item: qsBox.shown ? qsBox : null; radius: qsBox.radius }
-        Region { item: centerBox.shown ? centerBox : null; radius: centerBox.radius }
-        Region { item: clipBox.shown ? clipBox : null; radius: clipBox.radius }
-        Region { item: trayBox.shown ? trayBox : null; radius: trayBox.radius }
-        Region { item: launcherBox.shown ? launcherBox : null; radius: launcherBox.radius }
-        Region { item: menuBox.shown ? menuBox : null; radius: menuBox.radius }
+        BlurShape { target: left; cornerRadius: left.height / 2 }
+        BlurShape { target: clock; cornerRadius: clock.height / 2 }
+        BlurShape { target: status; cornerRadius: status.height / 2 }
+        BlurShape { target: tray; cornerRadius: tray.height / 2 }
+        BlurShape { target: qsBox.shown ? qsBox : null; cornerRadius: qsBox.radius }
+        BlurShape { target: centerBox.shown ? centerBox : null; cornerRadius: centerBox.radius }
+        BlurShape { target: clipBox.shown ? clipBox : null; cornerRadius: clipBox.radius }
+        BlurShape { target: trayBox.shown ? trayBox : null; cornerRadius: trayBox.radius }
+        BlurShape { target: launcherBox.shown ? launcherBox : null; cornerRadius: launcherBox.radius }
+        BlurShape { target: menuBox.shown ? menuBox : null; cornerRadius: menuBox.radius }
     }
 
     Connections {

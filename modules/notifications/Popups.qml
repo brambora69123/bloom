@@ -31,7 +31,11 @@ PanelWindow {
     BackgroundEffect.blurRegion: Config.s.blur ? blur : null
     Region {
         id: blur
-        Region { item: list; radius: 28 }
+        // One per card (at most 4 are shown), so the gaps between cards stay clear.
+        BlurShape { target: list.count > 0 && list.contentHeight > 0 ? list.itemAtIndex(0) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 1 && list.contentHeight > 0 ? list.itemAtIndex(1) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 2 && list.contentHeight > 0 ? list.itemAtIndex(2) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
+        BlurShape { target: list.count > 3 && list.contentHeight > 0 ? list.itemAtIndex(3) : null; cornerRadius: 28; offsetX: list.x; offsetY: list.y - list.contentY }
     }
 
     ListView {
