@@ -132,6 +132,7 @@ ShellRoot {
         function clipboard(): void { Ui.toggleClip(); }
         function notifications(): void { Ui.toggleCenter(); }
         function power(): void { Ui.togglePower(); }
+        function dockMenu(index: int): void { Ui.dockMenuRequested(index); }
     }
 
     // Instantiate the colour generator so it reacts to wallpaper/colour changes.

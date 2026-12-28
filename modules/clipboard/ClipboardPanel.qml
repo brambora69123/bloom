@@ -102,6 +102,8 @@ FocusScope {
             spacing: 6
             model: root.results
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false
+            WheelScroll { flickable: list }
             highlightMoveDuration: 0
             delegate: Item {
                 id: entry

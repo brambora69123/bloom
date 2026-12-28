@@ -19,13 +19,44 @@ Singleton {
             genericName: e.genericName || "",
             comment: e.comment || "",
             keywords: Array.from(e.keywords || []),
-            categories: Array.from(e.categories || [])
+            categories: Array.from(e.categories || []),
+            // The entry's own jump-list actions ("New Window", "New Private Window", …).
+            actions: Array.from(e.actions || []).map(a => ({ id: a.id, name: a.name }))
         } : null;
     }
+    function live(app) {
+        return app ? (DesktopEntries.byId(app.id) ?? DesktopEntries.heuristicLookup(app.id)) : null;
+    }
+    // Each app runs in its own systemd scope, as Plasma does it, never inside bloom.service:
+    // restarting Bloom then can't take your apps down with it, and their memory isn't
+    // counted as Bloom's.
+    function spawn(cmd, id, workingDirectory) {
+        if (!cmd || cmd.length === 0)
+            return;
+        const unit = "app-bloom-" + String(id).replace(/[^A-Za-z0-9:_.-]/g, "_") + "-" + Math.floor(Math.random() * 0xffffffff).toString(16) + ".scope";
+        const ctx = {
+            command: ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=app.slice", "--unit=" + unit, "--"].concat(cmd)
+        };
+        if (workingDirectory)
+            ctx.workingDirectory = workingDirectory;
+        Quickshell.execDetached(ctx);
+    }
     function launch(app) {
-        const e = app ? (DesktopEntries.byId(app.id) ?? DesktopEntries.heuristicLookup(app.id)) : null;
-        if (e)
-            e.execute();
+        const e = live(app);
+        if (!e)
+            return;
+        const cmd = Array.from(e.command);
+        spawn(e.runInTerminal ? ["konsole", "-e"].concat(cmd) : cmd, e.id, e.workingDirectory);
+    }
+    function runAction(app, actionId) {
+        const e = live(app);
+        const a = Array.from(e?.actions ?? []).find(x => x.id === actionId);
+        if (a)
+            spawn(Array.from(a.command), e.id, e.workingDirectory);
+    }
+    // Whether this is a real installed app (something we can pin and launch again).
+    function installed(app) {
+        return !!(app && DesktopEntries.byId(app.id));
     }
 
     function search(query) {

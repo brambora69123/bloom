@@ -90,7 +90,7 @@ FocusScope {
                 }
                 Keys.onReturnPressed: root.launch(root.results[grid.currentIndex])
                 Keys.onEnterPressed: root.launch(root.results[grid.currentIndex])
-                Keys.onEscapePressed: Ui.closePopups()
+                Keys.onEscapePressed: Ui.appMenu ? Ui.closeAppMenu() : Ui.closePopups()
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
@@ -118,7 +118,7 @@ FocusScope {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: 3
-                text: "Right-click to pin"
+                text: "Right-click for options"
                 font.pixelSize: 12
                 color: Theme.fgSurfaceVariant
             }
@@ -134,6 +134,8 @@ FocusScope {
             model: root.results
             keyNavigationWraps: false
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false
+            WheelScroll { flickable: grid }
             highlightFollowsCurrentItem: true
             highlightMoveDuration: 0
             highlight: Rectangle {
@@ -208,8 +210,17 @@ FocusScope {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: m => {
                         if (m.button === Qt.RightButton) {
-                            if (!cell.modelData.bloom)
-                                Apps.togglePin(cell.modelData.id);
+                            if (cell.modelData.bloom)
+                                return;
+                            const p = mapToItem(null, m.x, m.y);
+                            Ui.openAppMenu({
+                                entry: cell.modelData,
+                                windows: Bridge.windows.filter(w => Apps.keyForWindow(w) === cell.modelData.id).map(w => ({ id: w.id, title: w.title, active: w.active })),
+                                screen: QsWindow.window?.screen?.name ?? "",
+                                from: "launcher",
+                                x: Math.round(p.x),
+                                y: Math.round(p.y)
+                            });
                         } else {
                             root.launch(cell.modelData);
                         }

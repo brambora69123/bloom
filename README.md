@@ -17,7 +17,16 @@ Plasma's shell and polkit agent stay off. Switch either way in **Bloom Settings 
 `enable` moves Meta+1–9, Meta+V and the volume/media keys from Plasma to Bloom, makes a Meta
 tap open Bloom's launcher and turns off Plasma's splash; `disable` restores the saved values
 (`~/.local/state/bloom/session.json`). If Bloom crashes 5 times within a minute, systemd runs
-`disable` so you're never left without a desktop.
+`disable` so you're never left without a desktop. Before restarting it after an edit, check the
+config loads: `qs -p ~/.config/quickshell/bloom` should print "Configuration Loaded".
+
+Apps started from the dock or launcher each run in their own systemd scope (`app.slice`), as
+Plasma does it, so restarting Bloom never closes them.
+
+Dock: click to open or focus, middle-click for a new window, right-click for the app's menu
+(its own actions such as "New private window", its windows, pin, close). Drag icons to reorder,
+drag a running app among the pinned ones to pin it, or pull a pinned one up off the dock to
+unpin it.
 
 Shortcuts (rebindable in System Settings → Shortcuts → KWin): **Meta** / **Meta+Space** /
 **Alt+F1** launcher, **Meta+N** quick settings, **Meta+V** clipboard, **Meta+Esc** power,

@@ -108,7 +108,7 @@ registerShortcut("Bloom: Settings", "Bloom: Open Bloom settings", "Meta+Alt+S",
                  () => send({ type: "toggle", name: "settings" }));
 registerShortcut("Bloom: Clipboard", "Bloom: Clipboard history", "Meta+V",
                  () => send({ type: "toggle", name: "clipboard" }));
-registerShortcut("Bloom: Launcher (Alt+F1)", "Bloom: Open the app launcher (alternative)", "Alt+F1",
+registerShortcut("Bloom: Launcher (Alt+F1)", "Bloom: Open the app launcher (Meta tap, Alt+F1)", "Alt+F1",
                  () => send({ type: "toggle", name: "launcher" }));
 registerShortcut("Bloom: Power", "Bloom: Power menu", "Meta+Escape",
                  () => send({ type: "power", focus: "toggle" }));

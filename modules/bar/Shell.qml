@@ -8,6 +8,7 @@ import qs.modules.quicksettings
 import qs.modules.launcher
 import qs.modules.notifications
 import qs.modules.clipboard
+import qs.modules.dock
 
 // One top-layer surface per screen holding the bar "islands" and the popups that grow
 // out of them (Material container transform). When nothing is open the surface is just
@@ -56,6 +57,7 @@ PanelWindow {
         Region { item: clipBox.shown ? clipBox : null; radius: clipBox.radius }
         Region { item: trayBox.shown ? trayBox : null; radius: trayBox.radius }
         Region { item: launcherBox.shown ? launcherBox : null; radius: launcherBox.radius }
+        Region { item: menuBox.shown ? menuBox : null; radius: menuBox.radius }
     }
 
     Connections {
@@ -84,7 +86,7 @@ PanelWindow {
         id: root
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Ui.closePopups()
+        Keys.onEscapePressed: Ui.appMenu && Ui.launcherOpen ? Ui.closeAppMenu() : Ui.closePopups()
 
         // Outside click closes popups; dims the desktop behind the launcher.
         Rectangle {
@@ -135,7 +137,7 @@ PanelWindow {
             id: qsBox
             open: Ui.qsOpen
             from: Qt.rect(status.x, status.y, status.width, status.height)
-            to: Qt.rect(win.width - 356 - Theme.edge - 2, 10, 356, qs.implicitHeight + 32)
+            to: Qt.rect(win.width - 356 - Theme.edge - 2, win.barH + 8, 356, qs.implicitHeight + 32)
             fromRadius: 22
             toRadius: 32
             fromColor: Theme.panel
@@ -157,7 +159,7 @@ PanelWindow {
             id: centerBox
             open: Ui.centerOpen
             from: Qt.rect(clock.x, clock.y, clock.width, clock.height)
-            to: Qt.rect(Math.round((win.width - 452) / 2), 10, 452, center.implicitHeight + 32)
+            to: Qt.rect(Math.round((win.width - 452) / 2), win.barH + 8, 452, center.implicitHeight + 32)
             fromRadius: 22
             toRadius: 32
             fromColor: Theme.panel
@@ -246,6 +248,48 @@ PanelWindow {
                     active: Ui.launcherOpen
                     focus: Ui.launcherOpen
                 }
+            }
+        }
+
+        // ---- an app's right-click menu (dock, launcher). Over the launcher, a click outside
+        // the menu only closes the menu.
+        MouseArea {
+            anchors.fill: parent
+            visible: Ui.appMenu !== null && Ui.launcherOpen
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: Ui.closeAppMenu()
+        }
+        MorphContainer {
+            id: menuBox
+            property var last: null
+            readonly property var m: Ui.appMenu ?? last
+            readonly property bool here: m !== null && (!m.screen || m.screen === win.screen?.name)
+            readonly property bool fromDock: m?.from === "dock"
+            readonly property real mw: appMenu.width + 16
+            readonly property real mh: appMenu.implicitHeight + 16
+            readonly property real ax: m?.x ?? 0
+            readonly property real ay: m?.y ?? 0
+            open: Ui.appMenu !== null && here
+            // From the dock: grows up out of the icon. From the launcher: out of the click.
+            from: fromDock ? Qt.rect(ax - 23, ay - 40, 46, 40) : Qt.rect(ax, ay, 24, 24)
+            to: Qt.rect(Math.max(10, Math.min(win.width - mw - 10, fromDock ? ax - mw / 2 : ax)),
+                        fromDock ? ay - mh - 14 : Math.max(win.barH + 8, Math.min(win.height - mh - 10, ay)), mw, mh)
+            fromRadius: fromDock ? 20 : 12
+            toRadius: 24
+            fromColor: Theme.panel
+            Connections {
+                target: Ui
+                function onAppMenuChanged() {
+                    if (Ui.appMenu)
+                        menuBox.last = Ui.appMenu;
+                }
+            }
+
+            AppMenu {
+                id: appMenu
+                x: 8
+                y: 8
+                menu: menuBox.m
             }
         }
     }

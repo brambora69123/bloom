@@ -21,14 +21,17 @@ Item {
     readonly property real radius: Math.max(0, fromRadius + (toRadius - fromRadius) * Math.min(1, progress))
     readonly property bool shown: visible
 
-    x: open ? to.x : from.x
-    y: open ? to.y : from.y
+    // Position follows an open/closed amount rather than animating x/y themselves, so a
+    // container whose origin moves while it's closed (menus) always grows out of where it
+    // opens instead of flying over from wherever it last closed.
+    property real t: open ? 1 : 0
+    Behavior on t { Anim { spec: root.spec } }
+    x: from.x + (to.x - from.x) * t
+    y: from.y + (to.y - from.y) * t
     width: open ? to.width : from.width
     height: open ? to.height : from.height
     visible: open || progress > 0.02
 
-    Behavior on x { Anim { spec: root.spec } }
-    Behavior on y { Anim { spec: root.spec } }
     Behavior on width { Anim { spec: root.spec } }
     Behavior on height { Anim { spec: root.spec } }
 

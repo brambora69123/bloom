@@ -6,7 +6,9 @@ import qs.components
 import qs.services
 
 // The dock: pinned apps plus anything else that's running. Click to open, focus or
-// minimise; middle-click for a new window; right-click to pin or unpin.
+// minimise; middle-click for a new window; right-click for the app's menu. Drag an icon to
+// reorder the pinned apps, drag a running app in among them to pin it, or pull a pinned app
+// up off the dock to unpin it.
 PanelWindow {
     id: win
 
@@ -16,6 +18,7 @@ PanelWindow {
     // App groups keyed by desktop-entry id: { entry, pinned, windows }.
     readonly property var groups: {
         const g = {};
+        void Apps.list;  // regroup when applications are (re)scanned
         for (const id of Config.s.pinned) {
             const e = Apps.entry(id);
             if (e)
@@ -30,8 +33,69 @@ PanelWindow {
         }
         return g;
     }
-    readonly property var pinnedKeys: Config.s.pinned.map(id => Apps.entry(id)?.id).filter(k => k && groups[k])
-    readonly property var runningKeys: Object.keys(groups).filter(k => pinnedKeys.indexOf(k) < 0)
+    readonly property var pinnedKeys: Object.keys(groups).filter(k => groups[k].pinned)
+    readonly property var runningKeys: Object.keys(groups).filter(k => !groups[k].pinned)
+    readonly property var allKeys: pinnedKeys.concat(runningKeys)
+
+    // ---- drag to reorder
+    readonly property int step: 58          // icon slot (50) + spacing (8)
+    readonly property int sepW: 17          // spacing + 1 px line + spacing
+    property string dragKey: ""
+    property real dragX: 0                  // the dragged icon's centre, in row coordinates
+    property real dragLift: 0               // how far it has been pulled up off the dock
+    readonly property bool dragPinned: dragKey !== "" && pinnedKeys.indexOf(dragKey) >= 0
+    readonly property bool dragUnpin: dragPinned && dragLift > 44
+    readonly property bool dragPinnable: dragKey !== "" && Apps.installed(groups[dragKey]?.entry)
+    // Where the dragged icon would land among the pinned apps (-1: it stays unpinned).
+    readonly property int dropIndex: {
+        if (!dragKey || dragUnpin || !dragPinnable)
+            return -1;
+        const others = pinnedKeys.filter(k => k !== dragKey).length;
+        const i = Math.round((dragX - 25) / step);
+        if (!dragPinned && i > others)
+            return -1;
+        return Math.max(0, Math.min(others, i));
+    }
+    // The order shown (live while dragging).
+    readonly property var shownPinned: {
+        const p = pinnedKeys.filter(k => k !== dragKey);
+        if (dropIndex >= 0)
+            p.splice(dropIndex, 0, dragKey);
+        return p;
+    }
+    readonly property var shownRunning: runningKeys.filter(k => shownPinned.indexOf(k) < 0)
+    readonly property bool showSep: shownPinned.length > 0 && shownRunning.length > 0
+    readonly property real rowWidth: Math.max(50, (shownPinned.length + shownRunning.length) * step - 8 + (showSep ? sepW : 0))
+
+    function slotX(key) {
+        const p = shownPinned.indexOf(key);
+        if (p >= 0)
+            return p * step;
+        const r = shownRunning.indexOf(key);
+        return shownPinned.length * step + (showSep ? sepW : 0) + Math.max(0, r) * step;
+    }
+
+    function endDrag() {
+        const key = dragKey;
+        if (!key)
+            return;
+        // Config.s.pinned holds desktop ids as they were pinned; map our keys back to them.
+        const ids = {};
+        for (const id of Config.s.pinned) {
+            const e = Apps.entry(id);
+            if (e)
+                ids[e.id] = id;
+        }
+        if (dragUnpin) {
+            Config.s.pinned = Config.s.pinned.filter(id => id !== ids[key]);
+        } else if (dropIndex >= 0) {
+            const order = shownPinned.map(k => ids[k] ?? groups[k].entry.id);
+            if (JSON.stringify(order) !== JSON.stringify(Config.s.pinned))
+                Config.s.pinned = order;
+        }
+        dragKey = "";
+        dragLift = 0;
+    }
 
     // Meta+1…9 act like clicking the Nth dock app.
     Connections {
@@ -39,8 +103,7 @@ PanelWindow {
         function onDockRequested(index) {
             if (win.modelData !== Quickshell.screens[0])
                 return;
-            const keys = win.pinnedKeys.concat(win.runningKeys);
-            const g = win.groups[keys[index]];
+            const g = win.groups[win.allKeys[index]];
             if (!g)
                 return;
             if (g.windows.length === 0)
@@ -49,6 +112,19 @@ PanelWindow {
                 Bridge.toggleWindow(g.windows[0].id);
             else
                 Bridge.activate(g.windows[(g.windows.findIndex(w => w.active) + 1) % g.windows.length].id);
+        }
+    }
+
+    Connections {
+        target: Ui
+        function onDockMenuRequested(index) {
+            if (win.modelData !== Quickshell.screens[0])
+                return;
+            for (let i = 0; i < icons.count; i++) {
+                const it = icons.itemAt(i);
+                if (it && it.key === win.allKeys[index])
+                    it.openMenu();
+            }
         }
     }
 
@@ -70,37 +146,38 @@ PanelWindow {
 
     Pill {
         id: dock
-        readonly property real radius: 28
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.edge
         width: row.width + 24
         height: 68
+        radius: 28
         Behavior on width { Anim { spec: Motion.spatial } }
 
-        Row {
+        Item {
             id: row
             anchors.centerIn: parent
-            spacing: 8
+            width: win.rowWidth
+            height: 50
 
-            Repeater {
-                model: ScriptModel { values: win.pinnedKeys }
-                delegate: DockItem {
-                    required property string modelData
-                    group: win.groups[modelData] ?? null
-                }
-            }
             Rectangle {
-                visible: win.runningKeys.length > 0
+                x: win.shownPinned.length * win.step
                 width: 1
                 height: 30
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.outlineVariant
+                opacity: win.showSep ? 1 : 0
+                Behavior on x { Anim { spec: Motion.spatial } }
+                Behavior on opacity { Anim { spec: Motion.effects } }
             }
+
             Repeater {
-                model: ScriptModel { values: win.runningKeys }
+                id: icons
+                // Sorted, so reordering or pinning never recreates an icon; slotX places them.
+                model: ScriptModel { values: win.allKeys.slice().sort() }
                 delegate: DockItem {
                     required property string modelData
+                    key: modelData
                     group: win.groups[modelData] ?? null
                 }
             }
@@ -110,15 +187,23 @@ PanelWindow {
     component DockItem: Item {
         id: item
 
+        property string key
         property var group: null
         readonly property var windows: group?.windows ?? []
         readonly property bool running: windows.length > 0
         readonly property bool focused: windows.some(w => w.active)
+        readonly property bool dragging: win.dragKey === key
         property bool bouncing: false
 
         width: 50
         height: 50
-        anchors.verticalCenter: parent?.verticalCenter
+        z: dragging ? 10 : 0
+        // The dragged icon follows the pointer; the rest slide into their new slots.
+        x: dragging ? Math.max(0, Math.min(win.rowWidth - 50, win.dragX - 25)) : win.slotX(key)
+        Behavior on x {
+            enabled: !item.dragging
+            Anim { spec: Motion.spatial }
+        }
 
         // Pop in when an app starts running.
         scale: 0
@@ -131,12 +216,35 @@ PanelWindow {
             width: 46
             height: 46
             entry: item.group?.entry ?? null
-            hovered: area.containsMouse
-            scale: area.pressed ? 0.88 : area.containsMouse ? 1.1 : 1
+            hovered: area.containsMouse || item.dragging
+            opacity: item.dragging && win.dragUnpin ? 0.45 : 1
+            scale: item.dragging ? (win.dragUnpin ? 0.8 : 1.12) : area.pressed ? 0.88 : area.containsMouse ? 1.1 : 1
             Behavior on scale { Anim { spec: Motion.spatialFast } }
+            Behavior on opacity { Anim { spec: Motion.effectsFast } }
             transform: Translate {
-                y: item.bouncing ? -10 : 0
-                Behavior on y { Anim { spec: Motion.spatialFast } }
+                y: item.dragging ? -Math.min(win.dragLift, 52) : item.bouncing ? -10 : 0
+                Behavior on y {
+                    enabled: !item.dragging
+                    Anim { spec: Motion.spatialFast }
+                }
+            }
+        }
+
+        // "Remove" badge while a pinned icon is pulled up off the dock.
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: -Math.min(win.dragLift, 52) - 4
+            width: 20
+            height: 20
+            radius: 10
+            color: Theme.err
+            scale: item.dragging && win.dragUnpin ? 1 : 0
+            Behavior on scale { Anim { spec: Motion.spatialFast } }
+            Icon {
+                anchors.centerIn: parent
+                icon: "remove"
+                size: 16
+                color: Theme.fgErr
             }
         }
 
@@ -149,7 +257,7 @@ PanelWindow {
             radius: 2
             width: item.focused ? 18 : 6
             color: item.focused ? Theme.primary : Theme.fgSurfaceVariant
-            opacity: item.running ? 1 : 0
+            opacity: item.running && !item.dragging ? 1 : 0
             Behavior on width { Anim { spec: Motion.spatial } }
             Behavior on opacity { Anim { spec: Motion.effects } }
             Behavior on color { CAnim {} }
@@ -158,6 +266,7 @@ PanelWindow {
         // Tooltip.
         Rectangle {
             id: tip
+            readonly property bool show: area.containsMouse && !win.dragKey && Ui.appMenu === null
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.top
             anchors.bottomMargin: 18
@@ -165,8 +274,8 @@ PanelWindow {
             height: 30
             radius: 12
             color: Theme.inverseSurface
-            opacity: area.containsMouse ? 1 : 0
-            scale: area.containsMouse ? 1 : 0.85
+            opacity: show ? 1 : 0
+            scale: show ? 1 : 0.85
             transformOrigin: Item.Bottom
             Behavior on opacity { Anim { spec: Motion.effectsFast } }
             Behavior on scale { Anim { spec: Motion.spatialFast } }
@@ -187,18 +296,63 @@ PanelWindow {
             onTriggered: item.bouncing = false
         }
 
+        function openMenu() {
+            // The icon's top centre in screen coordinates (the dock window is centred at the
+            // bottom of the screen).
+            const p = item.mapToItem(null, item.width / 2, 0);
+            Ui.openAppMenu({
+                entry: item.group?.entry ?? null,
+                windows: item.windows.map(w => ({ id: w.id, title: w.title, active: w.active })),
+                screen: win.screen?.name ?? "",
+                from: "dock",
+                x: Math.round((win.screen.width - win.width) / 2 + p.x),
+                y: Math.round(win.screen.height - win.height + p.y)
+            });
+        }
+
         MouseArea {
             id: area
+            property point press
+            property bool moved: false
+
             anchors.fill: parent
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+            cursorShape: item.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+
+            onPressed: m => {
+                press = Qt.point(m.x, m.y);
+                moved = false;
+            }
+            onPositionChanged: m => {
+                if (!(m.buttons & Qt.LeftButton))
+                    return;
+                if (!moved && Math.hypot(m.x - press.x, m.y - press.y) < 8)
+                    return;
+                if (!moved) {
+                    moved = true;
+                    if (Ui.appMenu)
+                        Ui.closePopups();
+                    win.dragKey = item.key;
+                }
+                const p = mapToItem(row, m.x, m.y);
+                win.dragX = p.x;
+                win.dragLift = Math.max(0, -p.y);
+            }
+            onReleased: win.endDrag()
+            onCanceled: win.endDrag()
             onClicked: m => {
+                if (moved)
+                    return;
                 const e = item.group?.entry;
                 if (m.button === Qt.RightButton) {
-                    if (e)
-                        Apps.togglePin(e.id);
-                } else if (m.button === Qt.MiddleButton || !item.running) {
+                    item.openMenu();
+                    return;
+                }
+                if (Ui.appMenu)
+                    Ui.closePopups();
+                if (m.button === Qt.MiddleButton || !item.running) {
                     item.bouncing = true;
                     unbounce.restart();
                     Apps.launch(e);

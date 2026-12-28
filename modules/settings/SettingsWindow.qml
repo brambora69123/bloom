@@ -137,6 +137,8 @@ FloatingWindow {
             clip: true
             contentHeight: pageLoader.implicitHeight + 64
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false
+            WheelScroll { flickable: flick }
 
             Loader {
                 id: pageLoader
@@ -194,6 +196,7 @@ FloatingWindow {
         property string label
         property string sub
         property string icon
+        property real textX: icon ? 58 : 20
         default property alias control: slot.data
         width: parent?.width ?? 0
         height: Math.max(64, slot.childrenRect.height + 20)
@@ -207,7 +210,7 @@ FloatingWindow {
             color: Theme.fgSurfaceVariant
         }
         Column {
-            x: sr.icon ? 58 : 20
+            x: sr.textX
             width: slot.x - x - 16
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
@@ -563,6 +566,22 @@ FloatingWindow {
                     }
                 }
             }
+
+            H2 { text: "Scrolling" }
+            Card {
+                SettingRow {
+                    icon: "mouse"
+                    label: "Scroll speed"
+                    sub: "How far one notch of the mouse wheel scrolls Bloom's lists · " + Config.s.scrollSpeed.toFixed(1) + "×"
+                    M3Slider {
+                        width: 260
+                        small: true
+                        // 0.5× … 3×, 1× a little left of the middle
+                        value: Math.log(Config.s.scrollSpeed / 0.5) / Math.log(6)
+                        onMoved: v => Config.s.scrollSpeed = Math.round(0.5 * Math.pow(6, v) * 10) / 10
+                    }
+                }
+            }
         }
     }
 
@@ -593,13 +612,14 @@ FloatingWindow {
                         readonly property var entry: Apps.entry(modelData)
                         label: entry?.name ?? modelData
                         sub: modelData
+                        textX: 66
                         IconButton {
                             icon: "keep_off"
                             onClicked: Apps.togglePin(pin.modelData)
                         }
                         AppIcon {
                             parent: pin
-                            x: 14
+                            x: 18
                             width: 34
                             height: 34
                             anchors.verticalCenter: parent.verticalCenter
@@ -610,7 +630,7 @@ FloatingWindow {
                 Txt {
                     width: parent.width
                     padding: 20
-                    text: "Pin more apps by right-clicking them in the launcher or the dock."
+                    text: "Pin more apps from their right-click menu in the launcher or the dock, and drag icons in the dock to reorder them."
                     color: Theme.fgSurfaceVariant
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
@@ -620,7 +640,7 @@ FloatingWindow {
             H2 { text: "Shortcuts" }
             Card {
                 Repeater {
-                    model: [["apps", "Open the launcher", "Meta + Space"], ["tune", "Open quick settings", "Meta + N"], ["settings", "Open Bloom settings", "Meta + Alt + S"]]
+                    model: [["apps", "Open the launcher", "Meta  ·  Meta + Space"], ["tune", "Open quick settings", "Meta + N"], ["settings", "Open Bloom settings", "Meta + Alt + S"]]
                     delegate: SettingRow {
                         required property var modelData
                         icon: modelData[0]

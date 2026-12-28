@@ -80,7 +80,6 @@ PanelWindow {
 
     Pill {
         id: card
-        readonly property real radius: height / 2
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width
         height: 64

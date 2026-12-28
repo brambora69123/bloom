@@ -189,6 +189,8 @@ Column {
             spacing: 8
             model: ScriptModel { values: Notifs.history }
             boundsBehavior: Flickable.StopAtBounds
+            interactive: false
+            WheelScroll { flickable: list }
             delegate: Rectangle {
                 id: card
                 required property var modelData

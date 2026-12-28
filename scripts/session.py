@@ -34,7 +34,8 @@ MASK = ["plasma-plasmashell.service", "plasma-polkit-agent.service"]
 # (component, action) whose keys move to Bloom's action (in the "kwin" component, registered by
 # kwin-bridge.js), or None to just free the keys.
 MOVES = [(("plasmashell", f"activate task manager entry {i}"), f"Bloom: Dock app {i}") for i in range(1, 10)] + [
-    (("plasmashell", "activate application launcher"), None),  # Meta tap + Alt+F1 → Bloom
+    # Plasma 6 binds the Meta tap here (a modifier-only kglobalaccel shortcut), next to Alt+F1.
+    (("plasmashell", "activate application launcher"), "Bloom: Launcher (Alt+F1)"),
     (("plasmashell", "show-on-mouse-pos"), "Bloom: Clipboard"),
     (("kmix", "increase_volume"), "Bloom: Volume up"),
     (("kmix", "decrease_volume"), "Bloom: Volume down"),
@@ -49,9 +50,9 @@ MOVES = [(("plasmashell", f"activate task manager entry {i}"), f"Bloom: Dock app
     (("mediacontrol", "stopmedia"), "Bloom: Stop media"),
 ]
 # Bloom shortcuts that clashed with the keys freed above and need to be set again afterwards.
-BLOOM_KEYS = {"Bloom: Launcher (Alt+F1)": [0x08000000 | 0x01000030]}  # Alt+F1
+META, ALT_F1 = 0x01000022, 0x08000000 | 0x01000030
+BLOOM_KEYS = {"Bloom: Launcher (Alt+F1)": [[META], [ALT_F1]]}
 
-META_TAP = "dev.bloom.Bridge,/Bridge,dev.bloom.Bridge,ToggleLauncher"
 SETTINGS = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "bloom/settings.json")
 
 SERVICE = f"""[Unit]
@@ -195,8 +196,8 @@ def move_shortcuts(state):
         if bloom and saved[key]:
             if not accel.set("kwin", bloom, saved[key]):
                 print(f"warning: Bloom action {bloom!r} is not registered yet", file=sys.stderr)
-    for bloom, seq in BLOOM_KEYS.items():
-        accel.set("kwin", bloom, [seq])
+    for bloom, keys in BLOOM_KEYS.items():
+        accel.set("kwin", bloom, keys)
 
 
 def restore_shortcuts(state):
@@ -321,7 +322,9 @@ def enable():
     move_shortcuts(state)
     save_state(state)
 
-    kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", META_TAP)
+    # The old kwinrc way of binding the Meta tap. Plasma 6 uses kglobalaccel (see MOVES);
+    # leaving both would toggle the launcher twice.
+    kconfig_write("kwinrc", "ModifierOnlyShortcuts", "Meta", state.get("kwinMeta"))
     bloom_look()
     run("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
     print("bloom")

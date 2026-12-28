@@ -48,6 +48,7 @@ Singleton {
             // Motion
             property string feel: "expressive"         // "calm" | "balanced" | "expressive"
             property real animSpeed: 1.0
+            property real scrollSpeed: 1.0              // mouse-wheel distance per notch (WheelScroll)
 
             // Panels
             property bool clock24h: true

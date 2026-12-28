@@ -11,12 +11,15 @@ Singleton {
     property bool centerOpen: false      // notifications + calendar
     property bool clipOpen: false
     property var trayMenu: null          // { item, x } while a tray menu is open
+    // An app's right-click menu: { entry, windows, screen, x, y, from: "dock" | "launcher" }.
+    // x/y are screen coordinates: the icon's top centre (dock) or the click (launcher).
+    property var appMenu: null
     property bool settingsOpen: false
     property int settingsPage: 0         // 0 style, 1 motion, 2 panels, 3 windows, 4 about
     property bool powerOpen: false
     property string powerFocus: ""
     property bool caffeine: false
-    readonly property bool popupOpen: launcherOpen || qsOpen || centerOpen || clipOpen || trayMenu !== null
+    readonly property bool popupOpen: launcherOpen || qsOpen || centerOpen || clipOpen || trayMenu !== null || appMenu !== null
 
     function only(name) {
         launcherOpen = name === "launcher";
@@ -25,7 +28,16 @@ Singleton {
         clipOpen = name === "clip";
         if (name !== "tray")
             trayMenu = null;
+        appMenu = null;
     }
+    function openAppMenu(m) {
+        // From the launcher the menu sits on top of it; from the dock it replaces any popup.
+        if (m.from !== "launcher")
+            only("");
+        appMenu = m;
+    }
+    function closeAppMenu() { appMenu = null; }
+    signal dockMenuRequested(int index)  // the Nth dock app's menu (IPC: dockMenu)
     function toggleLauncher() { only(launcherOpen ? "" : "launcher"); }
     function toggleQs() { only(qsOpen ? "" : "qs"); }
     function toggleCenter() { only(centerOpen ? "" : "center"); }
