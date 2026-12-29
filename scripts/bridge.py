@@ -171,6 +171,7 @@ class Services:
         self.dnd_cookie = None
         self.bright_target = None
         self.bright_timer = 0
+        self.bright_retry = 0
         self.display = None
         self.plasma = True
         self.kb = None
@@ -230,18 +231,58 @@ class Services:
 
     # --- Brightness -----------------------------------------------------------------------
     def setup_brightness(self):
+        # powerdevil owns org.kde.ScreenBrightness and starts alongside Bloom; it only lists a
+        # DDC monitor after probing it. So the service or its display list can be missing on
+        # our first look, and displays come and go later when monitors sleep or powerdevil
+        # restarts, so keep watching instead of reading it once at startup.
+        self.bus.add_signal_receiver(self.on_brightness, signal_name="BrightnessChanged",
+                                     dbus_interface="org.kde.ScreenBrightness")
+        self.bus.add_signal_receiver(self.on_display_added, signal_name="DisplayAdded",
+                                     dbus_interface="org.kde.ScreenBrightness")
+        self.bus.add_signal_receiver(self.on_display_removed, signal_name="DisplayRemoved",
+                                     dbus_interface="org.kde.ScreenBrightness")
+        self.bus.watch_name_owner("org.kde.ScreenBrightness", self.on_brightness_service)
+        self.query_brightness()
+
+    def on_brightness_service(self, owner):
+        if owner:
+            self.query_brightness()
+        else:
+            self.display = None
+            emit({"type": "brightness", "available": False})
+
+    def on_display_added(self, *args):
+        self.query_brightness()
+
+    def on_display_removed(self, *args):
+        self.query_brightness()
+
+    def query_brightness(self):
         try:
             sb = self.bus.get_object("org.kde.ScreenBrightness", "/org/kde/ScreenBrightness")
-            names = sb.Get("org.kde.ScreenBrightness", "DisplaysDBusNames",
-                           dbus_interface="org.freedesktop.DBus.Properties")
-            if not names:
-                raise dbus.DBusException("no displays")
-            self.display = str(names[0])
-            self.bus.add_signal_receiver(self.on_brightness, signal_name="BrightnessChanged",
-                                         dbus_interface="org.kde.ScreenBrightness")
+            names = [str(n) for n in sb.Get("org.kde.ScreenBrightness", "DisplaysDBusNames",
+                                            dbus_interface="org.freedesktop.DBus.Properties")]
+        except dbus.DBusException:
+            names = []
+        if not names:
+            self.display = None
+            emit({"type": "brightness", "available": False})
+            # The service may be up before libddcutil has found the monitor; a retry covers
+            # a missed DisplayAdded and costs nothing while there is no display.
+            if not self.bright_retry:
+                self.bright_retry = GLib.timeout_add_seconds(2, self._retry_brightness)
+            return
+        self.display = names[0]
+        try:
             self.report_brightness()
         except dbus.DBusException:
-            emit({"type": "brightness", "available": False})
+            if not self.bright_retry:
+                self.bright_retry = GLib.timeout_add_seconds(2, self._retry_brightness)
+
+    def _retry_brightness(self):
+        self.bright_retry = 0
+        self.query_brightness()
+        return False
 
     def display_obj(self):
         return self.bus.get_object("org.kde.ScreenBrightness", f"/org/kde/ScreenBrightness/{self.display}")
@@ -258,7 +299,7 @@ class Services:
             try:
                 self.report_brightness()
             except dbus.DBusException:
-                pass
+                self.query_brightness()
 
     def set_brightness(self, value):
         # DDC/CI monitors are slow: coalesce a slider drag into ~12 writes per second.
